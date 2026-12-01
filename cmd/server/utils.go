@@ -19,6 +19,7 @@ import (
 	"github.com/tensorleap/leap-cli/pkg/cli"
 	"github.com/tensorleap/leap-cli/pkg/config"
 	"github.com/tensorleap/leap-cli/pkg/log"
+	"github.com/tensorleap/leap-cli/pkg/tensorleapapi"
 	"github.com/tensorleap/leap-cli/pkg/version"
 )
 
@@ -168,19 +169,48 @@ func logCurrentServerVersion(ctx context.Context, label string) {
 	analytics.ServerVersion = v
 }
 
-func handleLicenseAfterInstall(cmd *cobra.Command, licenseFlag *auth.LicenseFlag) error {
-	if !licenseFlag.HasLicense() {
-		return nil
+// A token applied before the first account exists registers its owner as the admin, so it comes before "register"
+const noLicenseHint = `
+Tensorleap was installed without a license.
+Before you register, apply your license token (Free Tier: it is on your signup page and in the email we sent you):
+    leap auth license -t <token>
+No token? Get a free one at https://www.tensorleap.ai/get-started/
+`
+
+// isFirstInstall is true when the server just installed has no account yet; tests replace it.
+// A server with accounts was set up earlier, so installing over it again says nothing about a license.
+var isFirstInstall = func(ctx context.Context) bool {
+	serverCtx, err := installedServerContext(ctx)
+	if err != nil {
+		return false
 	}
+	status, _, err := api.ApiClient.GetAuthStatus(serverCtx).Execute()
+	return err == nil && status.Status == tensorleapapi.AUTHSTATUS_NO_USERS
+}
+
+func installedServerContext(ctx context.Context) (context.Context, error) {
 	installationParams, err := server.LoadInstallationParamsFromPrevious()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	baseUrl, err := api.NormalizeAPIUrl(installationParams.CalcUrl())
 	if err != nil {
+		return nil, err
+	}
+	return api.CreateAuthenticatedContext(ctx, "", baseUrl), nil
+}
+
+func handleLicenseAfterInstall(cmd *cobra.Command, licenseFlag *auth.LicenseFlag) error {
+	if !licenseFlag.HasLicense() {
+		if isFirstInstall(cmd.Context()) {
+			fmt.Fprint(cmd.OutOrStdout(), noLicenseHint)
+		}
+		return nil
+	}
+	ctx, err := installedServerContext(cmd.Context())
+	if err != nil {
 		return err
 	}
-	ctx := api.CreateAuthenticatedContext(cmd.Context(), "", baseUrl)
 	licenseToken, err := licenseFlag.PrepareLicenseToken()
 	if err != nil {
 		return err

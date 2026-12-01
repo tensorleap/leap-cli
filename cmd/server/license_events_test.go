@@ -127,3 +127,24 @@ func TestSavedLicenseSendsTheSameEventsAsTheFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallWithoutALicenseSaysSoOnlyOnAFirstInstall(t *testing.T) {
+	old := isFirstInstall
+	t.Cleanup(func() { isFirstInstall = old })
+	run := func(first bool) string {
+		isFirstInstall = func(context.Context) bool { return first }
+		var out strings.Builder
+		cmd := &cobra.Command{}
+		cmd.SetOut(&out)
+		if err := handleLicenseAfterInstall(cmd, auth.NewLicenseFlag()); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if got := run(true); !strings.Contains(got, "installed without a license") || !strings.Contains(got, "leap auth license -t <token>") {
+		t.Fatalf("a first install without a license should say how to apply one, got:\n%q", got)
+	}
+	if got := run(false); got != "" {
+		t.Fatalf("a server that already has accounts needs no license hint, got:\n%q", got)
+	}
+}
