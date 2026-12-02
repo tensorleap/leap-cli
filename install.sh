@@ -43,13 +43,12 @@ initOS() {
 
 # runs the given command as root (detects if we are root already)
 runAsRoot() {
-  local CMD="$*"
-
   if [ $EUID -ne 0 ] && [ "$USE_SUDO" = "true" ]; then
-    CMD="sudo $CMD"
+    sudo "$@" || { SUDO_FAILED="true"; return 1; }
+    return
   fi
 
-  $CMD
+  "$@"
 }
 
 # scurl invokes `curl` with secure defaults
@@ -133,6 +132,7 @@ downloadFile() {
 # installs it.
 installFile() {
   echo "Preparing to install $APP_NAME into ${BIN_DIR}"
+  runAsRoot mkdir -p "$BIN_DIR"
   runAsRoot chmod +x "$TMP_FILE"
   # Stage the new binary inside $BIN_DIR itself, then rename it into place.
   # $TMPDIR can be a different filesystem than $BIN_DIR (e.g. a tmpfs-mounted
@@ -165,6 +165,10 @@ fail_trap() {
     else
       echo "Failed to install $APP_NAME"
     fi
+    if [ "${SUDO_FAILED:-}" = "true" ]; then
+      echo -e "\tInstalling into $BIN_DIR needs sudo, which did not work here. To install for your user only, with no sudo, run:"
+      echo -e "\tcurl -sL https://raw.githubusercontent.com/tensorleap/leap-cli/master/install.sh | BIN_DIR=~/.local/bin bash -s -- --no-sudo"
+    fi
     echo -e "\tFor support, go to $REPO_URL."
   fi
   cleanup
@@ -177,6 +181,10 @@ testVersion() {
     # shellcheck disable=SC2016
     echo "$APP_NAME not found. Is $BIN_DIR on your "'$PATH?'
     exit 1
+  fi
+  if [ "${BIN_DIR_OFF_PATH:-}" = "true" ]; then
+    echo "$BIN_DIR is not on your PATH. Add it, in this terminal and in your shell profile:"
+    echo -e "\texport PATH=\"$BIN_DIR:\$PATH\""
   fi
   echo "Next, connect your AI assistant to Tensorleap: $APP_NAME mcp config"
   echo "Run '$APP_NAME --help' to see what else you can do with it."
@@ -298,6 +306,13 @@ set +u
 initArch
 initOS
 verifySupported
+
+# A per-user BIN_DIR (~/.local/bin on a new account) is often not on PATH yet: find leap there for the rest
+# of this run, and say at the end how to keep it.
+if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
+  PATH="$BIN_DIR:$PATH"
+  BIN_DIR_OFF_PATH="true"
+fi
 
 # Track CLI installation started
 trackEvent "cli_install_started" "\"bin_dir\":\"$BIN_DIR\",\"use_sudo\":\"$USE_SUDO\""
