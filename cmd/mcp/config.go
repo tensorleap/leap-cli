@@ -30,7 +30,7 @@ const (
 // ponytail: the skills leap knows by name. A skill added later reaches skill folders with the next
 // self-update (it reinstalls them all); Claude Code gets a new plugin only once it is listed here.
 var (
-	skillNames    = []string{"tensorleap-analysis", "tensorleap-install", "tensorleap-integration-creation", "tensorleap-runtime-optimization", "tensorleap-troubleshoot"}
+	skillNames    = []string{"tensorleap-analysis", "tensorleap-install", "tensorleap-integration-creation", "tensorleap-runtime-optimization", "tensorleap-troubleshoot", "tensorleap-aggressor-fixing"}
 	claudePlugins = []string{analysisPlugin, "installer@tensorleap", "integration@tensorleap", "optimization@tensorleap", "troubleshooting@tensorleap"}
 )
 
@@ -396,7 +396,7 @@ func installSkills(out ui, a *assistant) {
 		out.command(cmdline)
 		return
 	}
-	out.ok("Installed the Tensorleap skills in %s (analysis, install, integration, optimization, troubleshooting)", a.skillsDir)
+	out.ok("Installed the Tensorleap skills in %s (analysis, install, integration, optimization, troubleshooting, fixing)", a.skillsDir)
 }
 
 func hasSkills(a *assistant) bool {
