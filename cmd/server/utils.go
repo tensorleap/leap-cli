@@ -172,9 +172,10 @@ func logCurrentServerVersion(ctx context.Context, label string) {
 // A token applied before the first account exists registers its owner as the admin, so it comes before "register"
 const noLicenseHint = `
 Tensorleap was installed without a license.
-Before you register, apply your license token (Free Tier: it is on your signup page and in the email we sent you):
+Without one you can push into one project, and an evaluation cannot start.
+Before you register, apply your license token:
     leap auth license -t <token>
-No token? Get a free one at https://www.tensorleap.ai/get-started/
+No token? Get one at https://www.tensorleap.ai/get-started/
 `
 
 // isFirstInstall is true when the server just installed has no account yet; tests replace it.
@@ -205,6 +206,11 @@ func handleLicenseAfterInstall(cmd *cobra.Command, licenseFlag *auth.LicenseFlag
 		if isFirstInstall(cmd.Context()) {
 			fmt.Fprint(cmd.OutOrStdout(), noLicenseHint)
 		}
+		return nil
+	}
+	// Another account's license is meant for a server nobody has set up yet; on a running one it would replace the license in use
+	if licenseFlag.SharedBy != "" && !isFirstInstall(cmd.Context()) {
+		fmt.Fprintf(cmd.OutOrStdout(), "This server is already set up, so the license OS account %s saved was not applied. To apply it, run: leap auth license\n", licenseFlag.SharedBy)
 		return nil
 	}
 	ctx, err := installedServerContext(cmd.Context())

@@ -57,8 +57,8 @@ install Tensorleap, integrate your model, or analyze it, depending on where you 
 server install, leap auth login and leap push --eval suggest the steps after it, once each.
 
 With --license-token (or --license-file), it also saves the license from the Tensorleap
-signup page, and leap server install applies it, so you never paste the token into the
-assistant's chat:
+signup page, and leap server install applies it, from any account on this machine, so you
+never paste the token into the assistant's chat:
 
   leap mcp config --license-token <token from the signup page>
 
@@ -156,7 +156,11 @@ without the question). Use --print to see the configuration without changing any
 					return errShown
 				}
 				licenseSaved = true
-				out.ok("Saved your Tensorleap license (%s); leap server install will use it.", licenseEmail)
+				use := "leap server install will use it"
+				if auth.ShareLicense(license) == nil {
+					use += ", from any account on this machine"
+				}
+				out.ok("Saved your Tensorleap license (%s); %s.", licenseEmail, use)
 			}
 			return setup(cmd.Context(), out, a, bin, serverArgs, envName, !noSkills, codexAllowLeap, cursorAllowNotes)
 		},

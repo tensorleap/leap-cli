@@ -60,6 +60,7 @@ type pushState struct {
 	isOverwrite      bool
 	overwriteVersion *model.VersionInfo
 	properties       map[string]interface{}
+	noLicense        bool
 }
 
 func NewPushCmd() *cobra.Command {
@@ -148,6 +149,7 @@ func runPush(cmdCtx context.Context, in *pushInputs) error {
 	if err != nil {
 		return err
 	}
+	s.skipEvalWithoutLicense(serverHasNoLicense(ctx))
 
 	// before the code is bundled, so the buffered events never travel with it (the bundle skips .tensorleap anyway).
 	// "." is the project folder: push reads leap.yaml and bundles from the working directory only.
@@ -181,10 +183,35 @@ func runPush(cmdCtx context.Context, in *pushInputs) error {
 	s.sendSuccessEvent(versionId, codeSnapshotCid, codePushed)
 
 	err = s.triggerEvaluate(versionId, dispatch)
+	if s.noLicense && err == nil {
+		log.Warn(noLicenseAfterPush)
+	}
 	if s.inputs.runEval {
 		showReportHint(os.Stdout, err, api.GetBaseUrlFromContext(s.ctx), s.project.GetName())
 	}
 	return err
+}
+
+const noLicenseBeforePush = "This server has no active license. The push will go through, but no evaluation will start until a license is applied: `leap auth license -t <token>` (with no flags it applies the license saved on this machine)."
+const noLicenseAfterPush = "No evaluation was started, because this server has no active license. Apply one with `leap auth license -t <token>`, then evaluate the version from the UI or push again with --eval."
+
+// serverHasNoLicense asks the server; tests replace it. A server that cannot be asked is treated as licensed,
+// and refuses whatever its license does not allow.
+var serverHasNoLicense = func(ctx context.Context) bool {
+	info, _, err := api.ApiClient.GetEnvironmentInfo(ctx).Execute()
+	return err == nil && auth.NoActiveLicense(info)
+}
+
+// skipEvalWithoutLicense turns the evaluation off before anything is asked or sent: the server would refuse it,
+// after the push when the CLI starts it, or unseen when --no-wait chains it to the push job
+func (s *pushState) skipEvalWithoutLicense(noLicense bool) {
+	if !noLicense {
+		return
+	}
+	s.noLicense = true
+	s.inputs.runEval = false
+	s.properties["no_active_license"] = true
+	log.Warn(noLicenseBeforePush)
 }
 
 // showReportHint suggests the analysis report once the push succeeded as far as this run can see: with
@@ -637,7 +664,7 @@ func (s *pushState) resolveEvalPlan() (evalDispatch, error) {
 	}
 
 	// "Samples" exists only to evaluate the added samples: nothing to ask.
-	if !in.runEval && model.PlanEvaluatesNewSamples(plan) {
+	if !in.runEval && !s.noLicense && model.PlanEvaluatesNewSamples(plan) {
 		in.runEval = true
 	}
 
@@ -669,7 +696,7 @@ func (s *pushState) resolveEvalPlan() (evalDispatch, error) {
 // when stdin isn't a terminal, so scripted/piped pushes keep the explicit
 // --eval requirement.
 func (s *pushState) promptRunEvaluate(isUpdateEvaluate bool) (bool, error) {
-	if !term.IsTerminal(int(os.Stdin.Fd())) {
+	if s.noLicense || !term.IsTerminal(int(os.Stdin.Fd())) {
 		return false, nil
 	}
 	return model.AskRunEvaluate(isUpdateEvaluate)

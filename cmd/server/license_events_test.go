@@ -75,9 +75,28 @@ func runWithStubs(t *testing.T, newCmd func() *cobra.Command, failAt string, arg
 	return events, applied
 }
 
+// no test in this package reads a license that a real account shared on this machine
+func TestMain(m *testing.M) {
+	shared, err := os.MkdirTemp("", "shared-licenses")
+	if err != nil {
+		panic(err)
+	}
+	auth.SharedLicenseDir = shared
+	code := m.Run()
+	_ = os.RemoveAll(shared)
+	os.Exit(code)
+}
+
+func isolateSharedLicenses(t *testing.T) {
+	old := auth.SharedLicenseDir
+	auth.SharedLicenseDir = t.TempDir()
+	t.Cleanup(func() { auth.SharedLicenseDir = old })
+}
+
 func TestSavedLicenseSendsTheSameEventsAsTheFlags(t *testing.T) {
 	viper.Reset()
 	t.Cleanup(viper.Reset)
+	isolateSharedLicenses(t)
 	dir := t.TempDir()
 	if err := config.InitConfig(filepath.Join(dir, "config.yaml")); err != nil {
 		t.Fatal(err)
@@ -146,5 +165,41 @@ func TestInstallWithoutALicenseSaysSoOnlyOnAFirstInstall(t *testing.T) {
 	}
 	if got := run(false); got != "" {
 		t.Fatalf("a server that already has accounts needs no license hint, got:\n%q", got)
+	}
+}
+
+func TestInstallUsesALicenseAnotherAccountShared(t *testing.T) {
+	viper.Reset()
+	t.Cleanup(viper.Reset)
+	isolateSharedLicenses(t)
+	enc := base64.RawURLEncoding.EncodeToString
+	token := enc([]byte(`{"alg":"RS256"}`)) + "." + enc([]byte(`{"activated":false,"licenseType":"free","user":{"email":"a+b@c.d"}}`)) + ".sig"
+	if err := auth.ShareLicense(token); err != nil {
+		t.Fatal(err)
+	}
+	for name, newCmd := range map[string]func() *cobra.Command{"install": NewInstallCmd, "reinstall": NewReinstallCmd} {
+		events, applied := runWithStubs(t, newCmd, "")
+		if applied != token {
+			t.Fatalf("%s: the shared license was not passed on to the new server, got %q", name, applied)
+		}
+		if len(events) == 0 || events[0].Props["email"] != "a+b@c.d" {
+			t.Fatalf("%s: the started event should carry the license's email, got %v", name, events)
+		}
+	}
+}
+
+func TestASharedLicenseIsNotAppliedToAServerAlreadySetUp(t *testing.T) {
+	old := isFirstInstall
+	t.Cleanup(func() { isFirstInstall = old })
+	isFirstInstall = func(context.Context) bool { return false }
+	var out strings.Builder
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	// returning before any request is the proof: the test has no server to apply a license to
+	if err := handleLicenseAfterInstall(cmd, &auth.LicenseFlag{LicenseToken: "token", SharedBy: "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); !strings.Contains(got, "OS account alice") || !strings.Contains(got, "leap auth license") {
+		t.Fatalf("should say whose license was skipped and how to apply it, got:\n%q", got)
 	}
 }
