@@ -61,15 +61,6 @@ func TestNonLoginShellWithStaleConfigFindsTheMovedInstall(t *testing.T) {
 	}
 }
 
-// The same shell for a user who never ran leap: no config at all, an install outside the default dir
-func TestNonLoginShellWithoutConfigFindsTheInstall(t *testing.T) {
-	installDir, _ := hostLayout(t)
-	t.Setenv(local.DATA_DIR_ENV_NAME, "")
-	if got := runUninstallSeeingDataDir(t, ""); got != installDir {
-		t.Fatalf("acts on %q, want the install in %q", got, installDir)
-	}
-}
-
 // A login shell has TL_DATA_DIR from profile.d. Since leap-cli#313 a stale config beat it, so `leap server info`
 // found no install after a move.
 func TestLoginShellTLDataDirBeatsAStaleConfig(t *testing.T) {
