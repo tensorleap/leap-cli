@@ -12,6 +12,8 @@ import (
 type LicenseFlag struct {
 	FilePath     string
 	LicenseToken string
+	// SharedBy names the OS account whose shared license ResolveWithSaved picked; "" for any other source
+	SharedBy string
 }
 
 func NewLicenseFlag() *LicenseFlag {

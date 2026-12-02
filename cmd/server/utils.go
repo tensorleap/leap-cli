@@ -207,6 +207,11 @@ func handleLicenseAfterInstall(cmd *cobra.Command, licenseFlag *auth.LicenseFlag
 		}
 		return nil
 	}
+	// Another account's license is meant for a server nobody has set up yet; on a running one it would replace the license in use
+	if licenseFlag.SharedBy != "" && !isFirstInstall(cmd.Context()) {
+		fmt.Fprintf(cmd.OutOrStdout(), "This server is already set up, so the license OS account %s saved was not applied. To apply it, run: leap auth license\n", licenseFlag.SharedBy)
+		return nil
+	}
 	ctx, err := installedServerContext(cmd.Context())
 	if err != nil {
 		return err

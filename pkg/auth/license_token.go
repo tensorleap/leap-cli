@@ -15,6 +15,8 @@ type LicenseTokenPayload struct {
 	User        struct {
 		Email string `json:"email"`
 	} `json:"user"`
+	// Exp ends the window in which the token can be applied, not the license
+	Exp int64 `json:"exp"`
 }
 
 // Unverified: only feeds hints and analytics, the server validates the signature.

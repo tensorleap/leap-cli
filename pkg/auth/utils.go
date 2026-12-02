@@ -353,11 +353,16 @@ func InitMaybeUnauthedContext(ctx context.Context, defaultUrl string) (context.C
 		return ctx, nil
 	}
 
+	localUrl := fmt.Sprintf("http://localhost:%v", server.DefaultHttpPort)
+	if defaultUrl == "" && !stdinIsTerminal() {
+		// nobody to ask, so the address the prompt would have offered
+		defaultUrl = localUrl
+	}
 	if defaultUrl == "" {
 		log.Info("No URL found use `leap auth login` or enter the url")
 		prompt := survey.Input{
 			Message: "Server URL",
-			Default: fmt.Sprintf("http://localhost:%v", server.DefaultHttpPort),
+			Default: localUrl,
 		}
 		err := survey.AskOne(&prompt, &baseUrl)
 		if err != nil {

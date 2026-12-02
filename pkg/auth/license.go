@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/tensorleap/leap-cli/pkg/tensorleapapi"
 )
@@ -67,6 +68,21 @@ func LicenseLine(info *tensorleapapi.GetEnvironmentInfoResponse) string {
 		parts = append(parts, projectsPhrase(maxProjects))
 	}
 	return "License: " + strings.Join(parts, ", ")
+}
+
+// LicenseInUse renders the license the server works under now; "" when it has none, or one that has ended
+func LicenseInUse(info *tensorleapapi.GetEnvironmentInfoResponse) string {
+	if info == nil {
+		return ""
+	}
+	lic, ok := info.GetLicenseMetadataOk()
+	if !ok || lic == nil {
+		return ""
+	}
+	if exp, ok := lic.GetExpirationDateOk(); ok && exp != nil && exp.Before(time.Now()) {
+		return ""
+	}
+	return LicenseLine(info)
 }
 
 func projectsPhrase(n int) string {

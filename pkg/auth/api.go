@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/tensorleap/leap-cli/pkg/analytics"
 	"github.com/tensorleap/leap-cli/pkg/api"
@@ -42,6 +43,23 @@ func SetLicense(ctx context.Context, licenseToken string) error {
 		}
 	}
 	return nil
+}
+
+// SetSavedLicense applies a license the user did not name in this command (leap mcp config saved it),
+// so it never replaces one the server is working under
+func SetSavedLicense(ctx context.Context, licenseToken string) error {
+	status, _, err := api.ApiClient.GetAuthStatus(ctx).Execute()
+	// before anyone registers there is no license in use, and the server's license cannot be read yet
+	if err != nil || status.Status != tensorleapapi.AUTHSTATUS_NO_USERS {
+		info, response, err := api.ApiClient.GetEnvironmentInfo(ctx).Execute()
+		if err = api.CheckRes(response, err); err != nil {
+			return fmt.Errorf("could not read this server's license (%v). Sign in with `leap auth login` and run this again, or name the license: leap auth license -t <token>", err)
+		}
+		if current := LicenseInUse(info); current != "" {
+			return fmt.Errorf("this server already works under a license (%s). To replace it, name the new one: leap auth license -t <token>", strings.TrimPrefix(current, "License: "))
+		}
+	}
+	return SetLicense(ctx, licenseToken)
 }
 
 // notActivatedMessage tells how to activate a colored (not yet activated) license; "" for any other.

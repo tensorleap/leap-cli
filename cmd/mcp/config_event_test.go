@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/viper"
 	"github.com/tensorleap/leap-cli/pkg/analytics"
+	"github.com/tensorleap/leap-cli/pkg/auth"
 	"github.com/tensorleap/leap-cli/pkg/config"
 )
 
@@ -17,7 +18,14 @@ import (
 func TestMain(m *testing.M) {
 	sendEvent = func(analytics.EventType, map[string]interface{}) {}
 	vscodeVersion = func() (int, int) { return 0, 0 }
-	os.Exit(m.Run())
+	shared, err := os.MkdirTemp("", "shared-licenses")
+	if err != nil {
+		panic(err)
+	}
+	auth.SharedLicenseDir = shared
+	code := m.Run()
+	_ = os.RemoveAll(shared)
+	os.Exit(code)
 }
 
 func TestConfigSendsOneEventWhetherItWorkedOrNot(t *testing.T) {

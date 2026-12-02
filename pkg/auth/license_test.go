@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tensorleap/leap-cli/pkg/tensorleapapi"
 )
@@ -106,5 +107,25 @@ func TestLicenseActivated(t *testing.T) {
 				t.Fatalf("got %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+func TestLicenseInUse(t *testing.T) {
+	past := time.Now().Add(-time.Hour).Format(time.RFC3339)
+	future := time.Now().Add(time.Hour).Format(time.RFC3339)
+	for name, tc := range map[string]struct {
+		license string
+		inUse   bool
+	}{
+		"no license":            {"", false},
+		"trial that ended":      {`{"type":"trial","expirationDate":"` + past + `"}`, false},
+		"trial still running":   {`{"type":"trial","expirationDate":"` + future + `"}`, true},
+		"paid with no end date": {`{"type":"paid"}`, true},
+		"free tier":             {`{"type":"free"}`, true},
+		"free tier, not active": {`{"type":"free","activated":false}`, true},
+	} {
+		if got := LicenseInUse(envInfo(t, tc.license)); (got != "") != tc.inUse {
+			t.Errorf("%s: got %q", name, got)
+		}
 	}
 }
