@@ -103,7 +103,7 @@ func TestLicenseActivated(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := activatedField(c.lic); got != c.want {
+			if got := boolField(c.lic, "activated", true); got != c.want {
 				t.Fatalf("got %v, want %v", got, c.want)
 			}
 		})
@@ -127,5 +127,33 @@ func TestLicenseInUse(t *testing.T) {
 		if got := LicenseInUse(envInfo(t, tc.license)); (got != "") != tc.inUse {
 			t.Errorf("%s: got %q", name, got)
 		}
+	}
+}
+
+func TestNoActiveLicense(t *testing.T) {
+	withFlag := func(license, flag string) *tensorleapapi.GetEnvironmentInfoResponse {
+		info := envInfo(t, license)
+		if flag != "" {
+			info.AdditionalProperties = map[string]interface{}{"noActiveLicense": flag == "true"}
+		}
+		return info
+	}
+	past := time.Now().Add(-time.Hour).Format(time.RFC3339)
+	ended := `{"type":"trial","expirationDate":"` + past + `"}`
+
+	if NoActiveLicense(nil) || NoActiveLicense(withFlag("", "")) || NoActiveLicense(withFlag(`{"type":"paid"}`, "false")) {
+		t.Fatal("only a server that says so has no active license; one that predates the field does not say")
+	}
+	for name, info := range map[string]*tensorleapapi.GetEnvironmentInfoResponse{
+		"no license record": withFlag("", "true"),
+		"trial that ended":  withFlag(ended, "true"),
+	} {
+		if !NoActiveLicense(info) || LicenseLine(info) != NoActiveLicenseLine || LicenseInUse(info) != "" {
+			t.Errorf("%s: line %q, in use %q", name, LicenseLine(info), LicenseInUse(info))
+		}
+	}
+	// a server that predates the field keeps the line it had
+	if got := LicenseLine(withFlag(ended, "")); !strings.HasPrefix(got, "License: trial, expires ") {
+		t.Errorf("got %q", got)
 	}
 }

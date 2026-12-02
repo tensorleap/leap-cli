@@ -131,3 +131,36 @@ func TestReportHintWithoutAnAssistantPointsToTheResults(t *testing.T) {
 		t.Fatalf("got %q", out.String())
 	}
 }
+
+func TestPushWithoutALicenseStartsNoEvaluation(t *testing.T) {
+	for name, in := range map[string]*pushInputs{
+		"--eval":           {runEval: true},
+		"--eval --no-wait": {runEval: true, noWait: true},
+		"no flag":          {},
+	} {
+		s := &pushState{inputs: in, properties: map[string]interface{}{}}
+		s.skipEvalWithoutLicense(true)
+
+		dispatch, err := s.resolveEvalPlan()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if in.runEval || s.chainedEvaluateRequest(dispatch) != nil {
+			t.Fatalf("%s: an evaluation is still planned", name)
+		}
+		// no server in this test: returning nil means nothing was sent
+		if err := s.triggerEvaluate("version", dispatch); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if s.properties["no_active_license"] != true {
+			t.Fatalf("%s: the push events do not say why no evaluation ran", name)
+		}
+	}
+
+	in := &pushInputs{runEval: true, noWait: true}
+	s := &pushState{inputs: in, properties: map[string]interface{}{}}
+	s.skipEvalWithoutLicense(false)
+	if !in.runEval || !s.chainRequested() || s.noLicense {
+		t.Fatal("a licensed server keeps the evaluation that was asked for")
+	}
+}
