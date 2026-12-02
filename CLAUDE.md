@@ -13,4 +13,8 @@ The Skills check (CI) backs this up: it builds this CLI and fails when a skill c
 
 ## The skills this CLI ships with
 
-`pkg/version/skills-ref` names the tensorleap/skills git tag this CLI ships with. `leap mcp config` installs it, `leap version -o json` reports it as `skillsRef`, and the skills update themselves to it, so users only get skills released with their CLI. To ship skill changes, tag tensorleap/skills (`skills-vN`) and set the file to that tag in a PR here. The release workflow fails if the tag doesn't exist, or if the skills at that tag call a `leap` command or flag this CLI doesn't have, or read a JSON output field removed since the previous release.
+`pkg/version/skills-ref` names the tensorleap/skills git tag this CLI ships with. `leap mcp config` installs it, `leap version -o json` reports it as `skillsRef`, and the skills update themselves to it, so users only get skills released with their CLI.
+
+Don't tag tensorleap/skills or edit the file by hand. Each CLI release (helm-charts' Release CLI, `scripts/resolve-skills-ref.sh`) tags the head of skills `main` with the next `skills-vN`, unless it already has one, and commits that tag to the file on the release's version branch. The release fails if the skills on `main` call a `leap` command or flag this CLI doesn't have, or read a JSON output field removed since the previous release.
+
+A release doesn't update the file on master, so there it can name an older tag that lacks skills `skillNames` / `claudePlugins` (`cmd/mcp/config.go`) already list. `leap mcp config` from a master build then reports the skills as not installed. Add a name to those lists only after the skill is on skills `main`.
