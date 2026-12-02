@@ -16,9 +16,9 @@ func NewInfoCmd() *cobra.Command {
 		Short: "Server installation information",
 		Long:  "Server installation information",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			// Like the other server commands: the config's data_dir, else TL_DATA_DIR, else the default.
-			// TL_DATA_DIR alone is set only in login shells
-			if err := local.SetDataDir(configuredOrDefaultDataDir(), getConfigureDataDir()); err != nil {
+			// Like uninstall: the data dir that holds the install, else the config's, else TL_DATA_DIR, else the
+			// default. TL_DATA_DIR alone is set only in login shells, and the config is per OS user
+			if err := local.SetDataDir(configuredOrDefaultDataDir(), installedOrConfiguredDataDir()); err != nil {
 				return err
 			}
 			installationParams, err := server.LoadInstallationParamsFromPrevious()

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -13,6 +14,9 @@ import (
 // data dir the uninstall would act on
 func runUninstallSeeingDataDir(t *testing.T, configDataDir string) string {
 	t.Helper()
+	if machineDataDirRecord == "/etc/profile.d/tensorleap.sh" {
+		useMachineRecord(t, filepath.Join(t.TempDir(), "absent.sh")) // never the host's own install
+	}
 	prevConfig := viper.GetString(DATA_DIR_CONFIG_PATH)
 	viper.Set(DATA_DIR_CONFIG_PATH, configDataDir)
 	t.Cleanup(func() { viper.Set(DATA_DIR_CONFIG_PATH, prevConfig) })

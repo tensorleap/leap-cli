@@ -21,7 +21,7 @@ var RootCommand = &cobra.Command{
 			return
 		}
 		if showInfo {
-			dataDir := getConfigureDataDir()
+			dataDir := installedOrConfiguredDataDir()
 			if dataDir == "" {
 				dataDir = local.GetServerDataDir()
 			}
