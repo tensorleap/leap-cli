@@ -447,12 +447,21 @@ func setupClaudeCode(out ui, entry serverEntry, envName string, withSkills bool)
 		return nil
 	}
 	if withSkills && !pinned {
-		if missing := missingClaudePlugins(); len(missing) == 0 {
+		// Claude Code refuses to add a known marketplace from another ref, and removing it uninstalls its plugins
+		moved := claudeMarketplaceMoved()
+		missing := missingClaudePlugins()
+		if moved {
+			missing = claudePlugins
+		}
+		if len(missing) == 0 {
 			out.ok("Claude Code already has the Tensorleap plugins; they keep themselves up to date")
 		} else {
 			var res []byte
 			var err error
 			spin(out.w, "Installing the Tensorleap plugins in Claude Code…", func() {
+				if moved {
+					_ = exec.Command("claude", "plugin", "marketplace", "remove", marketplaceName).Run()
+				}
 				res, err = exec.Command("claude", "plugin", "marketplace", "add", skillsMarketplace()).CombinedOutput()
 				if err != nil && bytes.Contains(bytes.ToLower(res), []byte("already")) {
 					err = nil
@@ -471,6 +480,9 @@ func setupClaudeCode(out ui, entry serverEntry, envName string, withSkills bool)
 			if err != nil {
 				out.fail("Could not install the Tensorleap plugins: %s", strings.TrimSpace(string(res)))
 				out.detail("Inside Claude Code, run instead:")
+				if moved {
+					out.command("/plugin marketplace remove " + marketplaceName)
+				}
 				printPluginCommands(out, missing)
 				return errShown
 			}
@@ -514,6 +526,24 @@ func printPluginCommands(out ui, plugins []string) {
 	for _, p := range plugins {
 		out.command("/plugin install " + p)
 	}
+}
+
+// claudeMarketplaceMoved is true when Claude Code has the Tensorleap marketplace at a ref other than this CLI's
+func claudeMarketplaceMoved() bool {
+	b, err := exec.Command("claude", "plugin", "marketplace", "list", "--json").Output()
+	if err != nil {
+		return false
+	}
+	var marketplaces []struct{ Name, Ref string }
+	if json.Unmarshal(b, &marketplaces) != nil {
+		return false
+	}
+	for _, m := range marketplaces {
+		if m.Name == marketplaceName {
+			return m.Ref != version.SkillsRef
+		}
+	}
+	return false
 }
 
 func missingClaudePlugins() []string {
