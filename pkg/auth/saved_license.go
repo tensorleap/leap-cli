@@ -110,7 +110,12 @@ func (f *LicenseFlag) ResolveWithSaved() {
 	if f.LicenseToken = viper.GetString(savedLicenseKey); f.LicenseToken != "" {
 		return
 	}
-	if f.LicenseToken, f.SharedBy = sharedLicense(); f.LicenseToken != "" {
+	f.LicenseToken, f.SharedBy = sharedLicense()
+}
+
+// LogSharedSource says whose license is about to be applied, when another account shared it
+func (f *LicenseFlag) LogSharedSource() {
+	if f.SharedBy != "" {
 		log.Infof("Using the Tensorleap license that OS account %s saved on this machine (%s)", f.SharedBy, DecodeLicenseToken(f.LicenseToken).User.Email)
 	}
 }
