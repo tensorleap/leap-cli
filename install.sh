@@ -152,6 +152,17 @@ installFile() {
   echo "$APP_NAME installed into $BIN_DIR/$APP_NAME"
 }
 
+# prepareServerHost does the one-time root setup for a Tensorleap server while sudo is at hand, so a later
+# `leap server install` (often run by an AI assistant, with no terminal for a sudo password) needs none.
+# Only on Linux machines with docker: a client-only laptop gets no tensorleap group or data dir.
+prepareServerHost() {
+  if [ "$OS" != "linux" ] || [ "$USE_SUDO" != "true" ] || ! command -v docker &> /dev/null; then
+    return 0
+  fi
+  runAsRoot "$(command -v $APP_NAME)" server prepare ||
+    echo "Skipped the one-time server setup; leap server install will ask for sudo instead (or run: sudo leap server prepare)"
+}
+
 # fail_trap is executed if an error occurs.
 fail_trap() {
   result=$?
@@ -323,6 +334,7 @@ if ! checkInstalledVersion; then
   installFile
 fi
 testVersion
+prepareServerHost
 
 # Track CLI installation success
 trackEvent "cli_install_success" "\"bin_dir\":\"$BIN_DIR\",\"use_sudo\":\"$USE_SUDO\""
