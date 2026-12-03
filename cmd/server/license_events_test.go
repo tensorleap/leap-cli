@@ -199,7 +199,8 @@ func TestASharedLicenseIsNotAppliedToAServerAlreadySetUp(t *testing.T) {
 	if err := handleLicenseAfterInstall(cmd, &auth.LicenseFlag{LicenseToken: "token", SharedBy: "alice"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := out.String(); !strings.Contains(got, "OS account alice") || !strings.Contains(got, "leap auth license") {
-		t.Fatalf("should say whose license was skipped and how to apply it, got:\n%q", got)
+	// the server already runs a license or reports none itself (whoami, push, UI), so advice here would only mislead
+	if got := out.String(); got != "" {
+		t.Fatalf("a server already set up should hear nothing about the shared license, got:\n%q", got)
 	}
 }

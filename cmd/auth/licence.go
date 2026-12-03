@@ -15,6 +15,7 @@ func NewLicenseCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			named := licenseFlag.HasLicense()
 			licenseFlag.ResolveWithSaved()
+			licenseFlag.LogSharedSource()
 			var licenseToken, err = licenseFlag.PrepareLicenseToken()
 			if err != nil {
 				return err
