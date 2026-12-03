@@ -11,7 +11,7 @@ import (
 
 func init() {
 	serverpkg.SetInitDataDirFunc(initDataDir)
-	cobra.OnInitialize(exportInstalledDataDir)
+	cobra.OnInitialize(exportInstalledDataDirForServerCommands)
 	RootCommand.PersistentFlags().BoolVar(&showInfo, "info", false, "Show server info")
 	RootCommand.AddCommand(NewPrepareCmd())
 	RootCommand.AddCommand(NewInstallCmd())

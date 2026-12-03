@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tensorleap/helm-charts/pkg/local"
+	"github.com/tensorleap/leap-cli/pkg/log"
 )
 
 // machineDataDirRecord is the installer's login-shell drop-in. Every install and upgrade on Linux rewrites it as
@@ -30,7 +31,11 @@ func machineRecordedDataDir() string {
 		if !strings.HasPrefix(line, dataDirExportPrefix) {
 			continue
 		}
-		return strings.Trim(strings.TrimPrefix(line, dataDirExportPrefix), `'"`)
+		value := strings.TrimPrefix(line, dataDirExportPrefix)
+		if end := strings.IndexAny(value, " \t#"); end >= 0 {
+			value = value[:end] // a trailing comment a person added
+		}
+		return strings.Trim(value, `'"`)
 	}
 	return ""
 }
@@ -49,12 +54,32 @@ func holdsInstall(dir string) bool {
 // user has their own, so it is missing for a user who never ran leap and stale after another user moved the data
 // dir, and acting on it then reported no install (`leap server info`) or built a new, empty one (`upgrade`).
 func installedDataDir() string {
+	found := ""
 	for _, dir := range []string{os.Getenv(local.DATA_DIR_ENV_NAME), machineRecordedDataDir(), getConfigureDataDir()} {
-		if holdsInstall(dir) {
-			return dir
+		if !holdsInstall(dir) || dir == found {
+			continue
 		}
+		if found == "" {
+			found = dir
+			continue
+		}
+		warnTwoInstallsOnce(found, dir)
+		break
 	}
-	return ""
+	return found
+}
+
+var warnedTwoInstalls bool
+
+// warnTwoInstallsOnce names both dirs when a second one also holds an install. A data-dir move that had to copy
+// and then could not delete the source leaves one behind, and the order above can then pick the stale copy.
+func warnTwoInstallsOnce(used, other string) {
+	if warnedTwoInstalls {
+		return
+	}
+	warnedTwoInstalls = true
+	log.Warnf("Both %s and %s hold a Tensorleap install; using %s. If the server's data is in %s, run with %s=%s",
+		used, other, used, other, local.DATA_DIR_ENV_NAME, other)
 }
 
 // installedOrConfiguredDataDir is the data dir a command that acts on the install uses ahead of $TL_DATA_DIR:
@@ -64,6 +89,28 @@ func installedOrConfiguredDataDir() string {
 		return dir
 	}
 	return getConfigureDataDir()
+}
+
+// runsServerCommand says whether args (the command line after `leap`) run `leap server` or one of its subcommands
+func runsServerCommand(args []string) bool {
+	cmd, _, err := RootCommand.Root().Find(args)
+	if err != nil {
+		return false
+	}
+	for ; cmd != nil; cmd = cmd.Parent() {
+		if cmd == RootCommand {
+			return true
+		}
+	}
+	return false
+}
+
+// exportInstalledDataDirForServerCommands runs before every leap command, `leap server tools kubectl` included,
+// whose own pre-run hook replaces the server command's, and exports the data dir only for `leap server` commands
+func exportInstalledDataDirForServerCommands() {
+	if runsServerCommand(os.Args[1:]) {
+		exportInstalledDataDir()
+	}
 }
 
 // exportInstalledDataDir sets $TL_DATA_DIR to the install's data dir when the shell has none, so the installer

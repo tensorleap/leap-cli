@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	servercmd "github.com/tensorleap/helm-charts/cmd/server"
+	"github.com/tensorleap/helm-charts/pkg/local"
 	"github.com/tensorleap/helm-charts/pkg/server"
 	"github.com/tensorleap/leap-cli/pkg/analytics"
 	"github.com/tensorleap/leap-cli/pkg/auth"
@@ -75,13 +76,15 @@ func runWithStubs(t *testing.T, newCmd func() *cobra.Command, failAt string, arg
 	return events, applied
 }
 
-// no test in this package reads a license that a real account shared on this machine
+// no test in this package reads a license that a real account shared on this machine, or the host's install
 func TestMain(m *testing.M) {
 	shared, err := os.MkdirTemp("", "shared-licenses")
 	if err != nil {
 		panic(err)
 	}
 	auth.SharedLicenseDir = shared
+	machineDataDirRecord = filepath.Join(shared, "absent-profile.sh") // never the host's own install
+	_ = os.Unsetenv(local.DATA_DIR_ENV_NAME)
 	code := m.Run()
 	_ = os.RemoveAll(shared)
 	os.Exit(code)

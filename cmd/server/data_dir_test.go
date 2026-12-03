@@ -3,8 +3,10 @@ package server
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"github.com/tensorleap/helm-charts/pkg/local"
 )
@@ -56,6 +58,7 @@ func TestNonLoginShellWithStaleConfigFindsTheMovedInstall(t *testing.T) {
 	if got := runUninstallSeeingDataDir(t, oldDir); got != installDir {
 		t.Fatalf("acts on %q, want the install in %q", got, installDir)
 	}
+	t.Setenv(local.DATA_DIR_ENV_NAME, "") // uninstall exported the dir it used; find it through the record again
 	if got := configuredOrDefaultDataDir(); got != installDir {
 		t.Fatalf("install and upgrade start from %q, want the install in %q", got, installDir)
 	}
@@ -91,5 +94,19 @@ func TestExportInstalledDataDirFillsAnEmptyTLDataDirOnly(t *testing.T) {
 	}
 	if got := configuredOrDefaultDataDir(); got != installDir {
 		t.Fatalf("a move to TL_DATA_DIR starts from %q, want the install in %q", got, installDir)
+	}
+}
+
+// The export changes TL_DATA_DIR for the whole process and its children, so only `leap server` commands get it
+func TestOnlyServerCommandsExportTheDataDir(t *testing.T) {
+	leap := &cobra.Command{Use: "leap"}
+	leap.AddCommand(&cobra.Command{Use: "mcp", Run: func(*cobra.Command, []string) {}})
+	leap.AddCommand(RootCommand)
+	t.Cleanup(func() { leap.RemoveCommand(RootCommand) })
+
+	for args, want := range map[string]bool{"server tools kubectl get nodes": true, "server info": true, "server": true, "mcp": false} {
+		if got := runsServerCommand(strings.Fields(args)); got != want {
+			t.Errorf("leap %s exports the data dir: %v, want %v", args, got, want)
+		}
 	}
 }
