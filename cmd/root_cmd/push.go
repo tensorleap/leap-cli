@@ -703,6 +703,10 @@ func (s *pushState) promptRunEvaluate(isUpdateEvaluate bool) (bool, error) {
 }
 
 func (s *pushState) resolveOverwriteEvalPlan() (model.EvaluatePlan, error) {
+	if len(s.inputs.updateParts) == 0 && !s.canUpdateEvaluate() {
+		log.Info("No evaluation data found in the override chain — running a fresh evaluate.")
+		return model.EvaluatePlan{Kind: model.EvaluatePlanReset}, nil
+	}
 	plan, err := s.collectUserUpdatePlan()
 	if err != nil {
 		return model.EvaluatePlan{}, err
@@ -722,6 +726,9 @@ func (s *pushState) collectUserUpdatePlan() (model.EvaluatePlan, error) {
 		}
 		return model.PlanFromUpdateActions(parsed), nil
 	}
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		return model.EvaluatePlan{}, fmt.Errorf("this version was evaluated before, and there is no terminal to ask what changed: name it with -u (for example -u visualization; values in leap push --help), or add --no-wait for a full re-evaluate")
+	}
 	plan, err := model.AskForEvaluatePlan()
 	if err != nil {
 		return model.EvaluatePlan{}, fmt.Errorf("failed to get update plan: %w", err)
@@ -729,8 +736,10 @@ func (s *pushState) collectUserUpdatePlan() (model.EvaluatePlan, error) {
 	return plan, nil
 }
 
+var hasEvaluatedAncestorOrSelf = model.HasEvaluatedAncestorOrSelf
+
 func (s *pushState) canUpdateEvaluate() bool {
-	hasEvalData, err := model.HasEvaluatedAncestorOrSelf(s.ctx, s.projectId(), s.overwriteVersion.VersionId)
+	hasEvalData, err := hasEvaluatedAncestorOrSelf(s.ctx, s.projectId(), s.overwriteVersion.VersionId)
 	if err != nil {
 		log.Warnf("failed to check evaluation data for override chain: %v", err)
 		return true
@@ -756,6 +765,12 @@ func (s *pushState) askOrDefaultBatchSize() (int, error) {
 			return 0, fmt.Errorf("--batch latest: no previous evaluation found in this project; pass an explicit batch size")
 		}
 		return latestBatchSize, nil
+	}
+	if !term.IsTerminal(int(os.Stdin.Fd())) {
+		if latestBatchSize > 0 {
+			return latestBatchSize, nil
+		}
+		return model.DEFAULT_BATCH_SIZE, nil
 	}
 	chosen, err := model.AskForBatchSize(latestBatchSize)
 	if err != nil {
