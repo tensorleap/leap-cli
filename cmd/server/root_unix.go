@@ -13,6 +13,7 @@ func init() {
 	serverpkg.SetInitDataDirFunc(initDataDir)
 	cobra.OnInitialize(exportInstalledDataDir)
 	RootCommand.PersistentFlags().BoolVar(&showInfo, "info", false, "Show server info")
+	RootCommand.AddCommand(NewPrepareCmd())
 	RootCommand.AddCommand(NewInstallCmd())
 	RootCommand.AddCommand(NewUpgradeCmd())
 	RootCommand.AddCommand(NewReinstallCmd())
