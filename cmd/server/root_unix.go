@@ -4,12 +4,14 @@
 package server
 
 import (
+	"github.com/spf13/cobra"
 	"github.com/tensorleap/helm-charts/cmd/server"
 	serverpkg "github.com/tensorleap/helm-charts/pkg/server"
 )
 
 func init() {
 	serverpkg.SetInitDataDirFunc(initDataDir)
+	cobra.OnInitialize(exportInstalledDataDirForServerCommands)
 	RootCommand.PersistentFlags().BoolVar(&showInfo, "info", false, "Show server info")
 	RootCommand.AddCommand(NewPrepareCmd())
 	RootCommand.AddCommand(NewInstallCmd())

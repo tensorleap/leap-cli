@@ -57,10 +57,11 @@ func getConfigureDataDir() string {
 	return dataDir
 }
 
-// configuredOrDefaultDataDir is the data dir saved in the CLI config, or the default install location
-// when the config has none (config deleted, another local user, an install made under another account)
+// configuredOrDefaultDataDir is where the install is now: the data dir that holds it, else the one saved in the
+// CLI config, else the default install location (config deleted, another local user, an install made under
+// another account)
 func configuredOrDefaultDataDir() string {
-	if dir := getConfigureDataDir(); dir != "" {
+	if dir := installedOrConfiguredDataDir(); dir != "" {
 		return dir
 	}
 	return local.DEFAULT_DATA_DIR
