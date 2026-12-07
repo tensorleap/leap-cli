@@ -133,8 +133,8 @@ downloadFile() {
 installFile() {
   echo "Preparing to install $APP_NAME into ${BIN_DIR}"
   # A bin dir that root has to create is for every user: create it, and any missing parent, as 755 whatever
-  # umask root runs with (see the chmod below). An existing dir keeps its mode. With --no-sudo the dir is the
-  # user's own, and their umask decides.
+  # umask root runs with (the chmod 755 below says where that umask comes from). An existing dir keeps its mode.
+  # A non-root user with --no-sudo creates a dir of their own, and their umask decides.
   if [ $EUID -eq 0 ] || [ "$USE_SUDO" = "true" ]; then
     runAsRoot sh -c 'umask 022 && mkdir -p "$1"' sh "$BIN_DIR"
   else
