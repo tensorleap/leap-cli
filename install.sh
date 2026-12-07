@@ -193,12 +193,15 @@ testVersion() {
     echo "$APP_NAME not found. Is $BIN_DIR on your "'$PATH?'
     exit 1
   fi
+}
+
+printNextStep() {
+  echo
   if [ "${BIN_DIR_OFF_PATH:-}" = "true" ]; then
     echo "$BIN_DIR is not on your PATH. Add it, in this terminal and in your shell profile:"
     echo -e "\texport PATH=\"$BIN_DIR:\$PATH\""
   fi
   echo "Next, connect your AI assistant to Tensorleap: $APP_NAME mcp config"
-  echo "Run '$APP_NAME --help' to see what else you can do with it."
 }
 
 # help provides possible cli installation arguments
@@ -342,3 +345,4 @@ trackEvent "cli_install_success" "\"bin_dir\":\"$BIN_DIR\",\"use_sudo\":\"$USE_S
 cleanup
 
 leap -h
+printNextStep
