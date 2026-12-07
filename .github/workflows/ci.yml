@@ -53,8 +53,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install as root under umask 077, then run leap as the runner user
+      - name: Install as root under umask 077 into a new bin dir, then run leap as the runner user
         run: |
-          sudo sh -c 'umask 077 && TESTING=1 bash install.sh'
-          test "$(stat -c %a /usr/local/bin/leap)" = 755
-          leap --version
+          sudo sh -c 'umask 077 && TESTING=1 BIN_DIR=/opt/leap-test/bin bash install.sh'
+          test "$(stat -c %a /opt/leap-test/bin/leap)" = 755
+          /opt/leap-test/bin/leap --version
