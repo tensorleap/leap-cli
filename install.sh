@@ -148,6 +148,10 @@ installFile() {
   # users on the same box) from colliding on the same staging path.
   local STAGED_FILE="$BIN_DIR/.${APP_NAME}.tmp.$$"
   runAsRoot cp "$TMP_FILE" "$STAGED_FILE"
+  # cp creates the copy under the umask root runs with, and on a hardened host that is 027 or 077 (UMASK in
+  # /etc/login.defs on Ubuntu, the caller's own umask on RHEL-family): a binary only root can run. Set the
+  # mode on the staged file, before the rename, so $APP_NAME never appears with the wrong mode.
+  runAsRoot chmod 755 "$STAGED_FILE"
   runAsRoot mv -f "$STAGED_FILE" "$BIN_DIR/$APP_NAME"
   echo "$APP_NAME installed into $BIN_DIR/$APP_NAME"
 }

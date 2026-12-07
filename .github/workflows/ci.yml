@@ -47,3 +47,14 @@ jobs:
         with:
           ignore_paths: ./pkg/tensorleapapi/*
 
+  test-install-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install as root under umask 077, then run leap as the runner user
+        run: |
+          sudo sh -c 'umask 077 && TESTING=1 bash install.sh'
+          test "$(stat -c %a /usr/local/bin/leap)" = 755
+          leap --version
