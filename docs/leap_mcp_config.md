@@ -24,7 +24,12 @@ Codex runs commands in a sandbox without network or Docker, so it would ask befo
 command and every Tensorleap preflight check; in a terminal leap offers to let it run them without
 asking (--codex-allow-leap does it without the question). Cursor asks before each write to the install skill's notes (<data dir>/install-notes.md);
 in a terminal leap offers to allow writing that one file (--cursor-allow-install-notes does it
-without the question). Use --print to see the configuration without changing anything.
+without the question). VS Code (Copilot) asks before each terminal command; in a terminal leap offers
+to add leap and the Tensorleap skills' scripts to VS Code's auto-approve list, except leap server
+uninstall, leap server reinstall and the script that sends the skills' finish report
+(--vscode-allow-leap does it without the question). VS Code uses the list once you choose "Enable
+Auto Approve..." next to Allow at Copilot's first prompt. Use --print to see the configuration
+without changing anything.
 
 ```
 leap mcp config [claude-code|cursor|vscode|codex|windsurf|claude-desktop] [flags]
@@ -51,6 +56,7 @@ leap mcp config [claude-code|cursor|vscode|codex|windsurf|claude-desktop] [flags
       --license-token string         License token
       --no-skills                    Register the MCP server only, without the Tensorleap skills
       --print                        Print the configuration to add by hand; change nothing
+      --vscode-allow-leap            VS Code: let Copilot run leap commands and the Tensorleap skills' scripts without asking each time, except leap server uninstall and reinstall and the finish report, without the question (adds rules to chat.tools.terminal.autoApprove in VS Code's user settings)
 ```
 
 ### Options inherited from parent commands

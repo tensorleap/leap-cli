@@ -170,6 +170,10 @@ prepareServerHost() {
   if [ "$OS" != "linux" ] || [ "$USE_SUDO" != "true" ] || ! command -v docker &> /dev/null; then
     return 0
   fi
+  if ! $APP_NAME server --help 2> /dev/null | grep -qE '^[[:space:]]+prepare[[:space:]]'; then
+    echo "Skipped the one-time server setup: this $APP_NAME version has no 'server prepare' command; leap server install will ask for sudo instead"
+    return 0
+  fi
   runAsRoot "$(command -v $APP_NAME)" server prepare ||
     echo "Skipped the one-time server setup; leap server install will ask for sudo instead (or run: sudo leap server prepare)"
 }
@@ -204,12 +208,15 @@ testVersion() {
     echo "$APP_NAME not found. Is $BIN_DIR on your "'$PATH?'
     exit 1
   fi
+}
+
+printNextStep() {
+  echo
   if [ "${BIN_DIR_OFF_PATH:-}" = "true" ]; then
     echo "$BIN_DIR is not on your PATH. Add it, in this terminal and in your shell profile:"
     echo -e "\texport PATH=\"$BIN_DIR:\$PATH\""
   fi
   echo "Next, connect your AI assistant to Tensorleap: $APP_NAME mcp config"
-  echo "Run '$APP_NAME --help' to see what else you can do with it."
 }
 
 # help provides possible cli installation arguments
@@ -353,3 +360,4 @@ trackEvent "cli_install_success" "\"bin_dir\":\"$BIN_DIR\",\"use_sudo\":\"$USE_S
 cleanup
 
 leap -h
+printNextStep
