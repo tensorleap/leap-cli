@@ -170,6 +170,10 @@ prepareServerHost() {
   if [ "$OS" != "linux" ] || [ "$USE_SUDO" != "true" ] || ! command -v docker &> /dev/null; then
     return 0
   fi
+  if ! $APP_NAME server --help 2> /dev/null | grep -qE '^[[:space:]]+prepare[[:space:]]'; then
+    echo "Skipped the one-time server setup: this $APP_NAME version has no 'server prepare' command; leap server install will ask for sudo instead"
+    return 0
+  fi
   runAsRoot "$(command -v $APP_NAME)" server prepare ||
     echo "Skipped the one-time server setup; leap server install will ask for sudo instead (or run: sudo leap server prepare)"
 }
