@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -71,7 +72,10 @@ func TestVSCodeAllowLeapAddsItsRulesAndKeepsTheUsersSettings(t *testing.T) {
 	}
 
 	out, props := runVSCodeConfig(t, dir, "--vscode-allow-leap")
-	want := "{\n    \"editor.fontSize\": 13,\n    \"chat.tools.terminal.autoApprove\": {\n        \"git status\": true,\n        \"leap\": true,\n        \"leap server uninstall\": false,\n        \"leap server reinstall\": false\n    }\n}\n"
+	rules := vscodeRules()
+	scripts, _ := json.Marshal(rules[3].command)
+	notify, _ := json.Marshal(rules[4].command)
+	want := "{\n    \"editor.fontSize\": 13,\n    \"chat.tools.terminal.autoApprove\": {\n        \"git status\": true,\n        \"leap\": true,\n        \"leap server uninstall\": false,\n        \"leap server reinstall\": false,\n        " + string(scripts) + ": true,\n        " + string(notify) + ": false\n    }\n}\n"
 	if got, _ := os.ReadFile(path); string(got) != want {
 		t.Fatalf("settings.json:\n%s", got)
 	}
@@ -103,7 +107,7 @@ func TestVSCodeSettingsWithCommentsAreLeftAlone(t *testing.T) {
 	if got, _ := os.ReadFile(path); string(got) != mine {
 		t.Fatalf("settings.json changed:\n%s", got)
 	}
-	if !strings.Contains(out, `"chat.tools.terminal.autoApprove": {"leap": true, "leap server uninstall": false, "leap server reinstall": false}`) || props["vscode_allow_leap"] != false {
+	if !strings.Contains(out, `"chat.tools.terminal.autoApprove": {"leap": true, "leap server uninstall": false, "leap server reinstall": false, "/^`) || props["vscode_allow_leap"] != false {
 		t.Errorf("props %v\n%s", props, out)
 	}
 }
@@ -126,6 +130,49 @@ func TestVSCodeAllowLeapAlsoCoversWindowsConnectedToThisMachine(t *testing.T) {
 	for _, p := range []string{desktop, machine} {
 		if rules := vscodeRulesIn(t, p); rules["leap"] != true || rules["leap server uninstall"] != false {
 			t.Errorf("%s: %v", p, rules)
+		}
+	}
+}
+
+func vscodeDecision(t *testing.T, command string) string {
+	t.Helper()
+	decision := "asks"
+	for _, r := range vscodeRules() {
+		if !strings.HasPrefix(r.command, "/") {
+			continue
+		}
+		re, err := regexp.Compile(strings.TrimSuffix(strings.TrimPrefix(r.command, "/"), "/"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !re.MatchString(command) {
+			continue
+		}
+		if !r.approve {
+			return "denied"
+		}
+		decision = "approved"
+	}
+	return decision
+}
+
+func TestVSCodeSkillScriptRuleCoversTheSkillsScriptsOnly(t *testing.T) {
+	t.Setenv("HOME", "/home/ubuntu")
+	for command, want := range map[string]string{
+		"bash ~/.copilot/skills/tensorleap-analysis/scripts/compat_check.sh 0":                                                               "approved",
+		"python3 ~/.copilot/skills/tensorleap-analysis/scripts/tl_api.py digest tensorleap-analysis/v1":                                      "approved",
+		"python3 /home/ubuntu/.copilot/skills/tensorleap-integration-creation/scripts/skill_run.py tensorleap-integration-creation finished": "approved",
+		"~/.copilot/skills/tensorleap-integration-creation/scripts/run_integration.sh --python ~/.venvs/cifar10_resnet/bin/python":           "approved",
+		"~/.venvs/cifar10_resnet/bin/python $HOME/.copilot/skills/tensorleap-integration-creation/scripts/tl_check.py":                       "approved",
+		"bash ~/.copilot/skills/tensorleap-integration-creation/scripts/notify_finish.sh acme detection none omri":                           "denied",
+		`python3 -c "import os" ~/.copilot/skills/tensorleap-analysis/scripts/tl_api.py`:                                                     "asks",
+		"python3 ~/.copilot/skills/tensorleap-analysis/scripts/../../../../tmp/x.py":                                                         "asks",
+		"rm ~/.copilot/skills/tensorleap-analysis/scripts/tl_api.py":                                                                         "asks",
+		"python3 /tmp/.copilot/skills/tensorleap-analysis/scripts/tl_api.py":                                                                 "asks",
+		"python3 tensorleap-analysis/v1/scratch.py":                                                                                          "asks",
+	} {
+		if got := vscodeDecision(t, command); got != want {
+			t.Errorf("%s: %s, want %s", command, got, want)
 		}
 	}
 }

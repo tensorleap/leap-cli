@@ -70,7 +70,8 @@ terminal leap offers to let it run them without asking (--codex-allow-leap does 
 question). Cursor asks before each write to the install skill's notes (<data dir>/install-notes.md);
 in a terminal leap offers to allow writing that one file (--cursor-allow-install-notes does it
 without the question). VS Code (Copilot) asks before each terminal command; in a terminal leap offers
-to add leap to VS Code's auto-approve list, except leap server uninstall and leap server reinstall
+to add leap and the Tensorleap skills' scripts to VS Code's auto-approve list, except leap server
+uninstall, leap server reinstall and the script that sends the skills' finish report
 (--vscode-allow-leap does it without the question). VS Code uses the list once you choose "Enable
 Auto Approve..." next to Allow at Copilot's first prompt. Use --print to see the configuration
 without changing anything.`,
@@ -177,7 +178,7 @@ without changing anything.`,
 	cmd.Flags().BoolVar(&noSkills, "no-skills", false, "Register the MCP server only, without the Tensorleap skills")
 	cmd.Flags().BoolVar(&codexAllowLeap, "codex-allow-leap", false, "Codex: let it run leap commands without asking each time, without the question (writes ~/.codex/rules/tensorleap.rules)")
 	cmd.Flags().BoolVar(&cursorAllowNotes, "cursor-allow-install-notes", false, "Cursor: let it write the install notes (<data dir>/install-notes.md) without asking, without the question (adds one Write rule to ~/.cursor/cli-config.json)")
-	cmd.Flags().BoolVar(&vscodeAllowLeap, "vscode-allow-leap", false, "VS Code: let Copilot run leap commands without asking each time, except leap server uninstall and reinstall, without the question (adds rules to chat.tools.terminal.autoApprove in VS Code's user settings)")
+	cmd.Flags().BoolVar(&vscodeAllowLeap, "vscode-allow-leap", false, "VS Code: let Copilot run leap commands and the Tensorleap skills' scripts without asking each time, except leap server uninstall and reinstall and the finish report, without the question (adds rules to chat.tools.terminal.autoApprove in VS Code's user settings)")
 	licenseFlag.AddFlags(cmd)
 	cmd.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		fmt.Fprintf(c.OutOrStdout(), "%s\nRun 'leap mcp config --help' for usage.\n", err)

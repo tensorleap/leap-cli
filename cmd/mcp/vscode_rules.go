@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -14,13 +15,24 @@ const vscodeAutoApproveSetting = "chat.tools.terminal.autoApprove"
 
 const vscodeAutoApproveNote = `VS Code uses this list only after you turn it on once: at Copilot's first Allow prompt, open the arrow next to Allow and choose "Enable Auto Approve...".`
 
-var vscodeLeapRules = []struct {
+type vscodeRule struct {
 	command string
 	approve bool
-}{
-	{"leap", true},
-	{"leap server uninstall", false},
-	{"leap server reinstall", false},
+}
+
+func vscodeRules() []vscodeRule {
+	homes := `~|\$HOME`
+	if h, err := os.UserHomeDir(); err == nil {
+		homes += "|" + regexp.QuoteMeta(filepath.ToSlash(h))
+	}
+	scripts := `(?:` + homes + `)/\.copilot/skills/tensorleap-[a-z0-9-]+/scripts/`
+	return []vscodeRule{
+		{"leap", true},
+		{"leap server uninstall", false},
+		{"leap server reinstall", false},
+		{`/^(?:(?:python3?|bash|sh|\S*/bin/python3?(?:\.\d+)?)\s+)?` + scripts + `[A-Za-z0-9_-]+\.(?:py|sh)(?:\s|$)/`, true},
+		{`/^(?:\S+\s+)?` + scripts + `notify_finish\.sh(?:\s|$)/`, false},
+	}
 }
 
 func vscodeSettingsPaths() []string {
@@ -47,7 +59,7 @@ func vscodeLeapRulesInPlace() bool {
 		if json.Unmarshal(b, &settings) != nil || json.Unmarshal(settings[vscodeAutoApproveSetting], &rules) != nil {
 			return false
 		}
-		for _, r := range vscodeLeapRules {
+		for _, r := range vscodeRules() {
 			if rules[r.command] != r.approve {
 				return false
 			}
@@ -68,7 +80,7 @@ func addVSCodeLeapRules(path string) error {
 	if !json.Valid(src) {
 		return fmt.Errorf("%s is not plain JSON, so it was left as is", tilde(path))
 	}
-	for _, r := range vscodeLeapRules {
+	for _, r := range vscodeRules() {
 		if src, err = patchJSON(src, vscodeAutoApproveSetting, r.command, r.approve); err != nil {
 			return fmt.Errorf("%s: %v, so it was left as is", tilde(path), err)
 		}
@@ -81,8 +93,9 @@ func addVSCodeLeapRules(path string) error {
 }
 
 func vscodeLeapRulesSnippet() string {
-	rules := make([]string, len(vscodeLeapRules))
-	for i, r := range vscodeLeapRules {
+	all := vscodeRules()
+	rules := make([]string, len(all))
+	for i, r := range all {
 		rules[i] = fmt.Sprintf("%q: %t", r.command, r.approve)
 	}
 	return fmt.Sprintf("%q: {%s}", vscodeAutoApproveSetting, strings.Join(rules, ", "))
@@ -96,20 +109,20 @@ func allowLeapInVSCode(out ui, allow bool) {
 	}
 	where := strings.Join(shown, " and ")
 	if vscodeLeapRulesInPlace() {
-		out.ok("VS Code's auto-approve list already has leap (%s)", where)
+		out.ok("VS Code's auto-approve list already has leap and the Tensorleap skills' scripts (%s)", where)
 		out.detail("%s", vscodeAutoApproveNote)
 		return
 	}
 	if !allow && interactive() {
-		i, err := choose(out, "Let VS Code (Copilot) run leap commands without asking each time? (adds rules to "+where+")", "",
+		i, err := choose(out, "Let VS Code (Copilot) run leap commands and the Tensorleap skills' scripts without asking each time? (adds rules to "+where+")", "",
 			[]choice{
-				{label: "Yes, run leap commands without asking", detail: "leap server uninstall and leap server reinstall still ask"},
+				{label: "Yes, run them without asking", detail: "leap server uninstall, leap server reinstall and sending the skills' finish report still ask"},
 				{label: "No, ask me each time"},
 			}, 0)
 		allow = err == nil && i == 0
 	}
 	if !allow {
-		out.skip("VS Code asks before each leap command; to stop that, run: leap mcp config vscode --vscode-allow-leap")
+		out.skip("VS Code asks before each leap command and skill script; to stop that, run: leap mcp config vscode --vscode-allow-leap")
 		return
 	}
 	for _, p := range paths {
@@ -119,7 +132,7 @@ func allowLeapInVSCode(out ui, allow bool) {
 			return
 		}
 	}
-	out.ok("Added leap to the commands VS Code may run without asking (%s)", where)
-	out.detail("leap server uninstall and leap server reinstall still ask.")
+	out.ok("Added leap and the Tensorleap skills' scripts to the commands VS Code may run without asking (%s)", where)
+	out.detail("leap server uninstall, leap server reinstall and sending the skills' finish report still ask.")
 	out.detail("%s", vscodeAutoApproveNote)
 }
