@@ -44,7 +44,7 @@ var sendEvent = analytics.SendEvent
 
 func newConfigCmd() *cobra.Command {
 	var envName string
-	var printOnly, noSkills, codexAllowLeap, cursorAllowNotes, vscodeAllowLeap bool
+	var printOnly, noSkills, codexAllowLeap, cursorAllowNotes, cursorAllowLeap, claudeAllowLeap, vscodeAllowLeap bool
 	licenseFlag := auth.NewLicenseFlag()
 	cmd := &cobra.Command{
 		Use:   "config [" + strings.Join(clientNames, "|") + "]",
@@ -69,12 +69,14 @@ Codex runs commands in a sandbox without network, so it would ask before every l
 terminal leap offers to let it run them without asking (--codex-allow-leap does it without the
 question). Cursor asks before each write to the install skill's notes (<data dir>/install-notes.md);
 in a terminal leap offers to allow writing that one file (--cursor-allow-install-notes does it
-without the question). VS Code (Copilot) asks before each terminal command; in a terminal leap offers
-to add leap and the Tensorleap skills' scripts to VS Code's auto-approve list, except leap server
-uninstall, leap server reinstall and the script that sends the skills' finish report
-(--vscode-allow-leap does it without the question). VS Code uses the list once you choose "Enable
-Auto Approve..." next to Allow at Copilot's first prompt. Use --print to see the configuration
-without changing anything.`,
+without the question). Claude Code and Cursor ask before each leap command; in a terminal leap offers
+to let them run leap commands without asking, except leap server uninstall and leap server reinstall
+(--claude-allow-leap and --cursor-allow-leap do it without the question). VS Code (Copilot) asks before
+each terminal command; in a terminal leap offers to add leap and the Tensorleap skills' scripts to VS
+Code's auto-approve list, except leap server uninstall, leap server reinstall and the script that sends
+the skills' finish report (--vscode-allow-leap does it without the question). VS Code uses the list
+once you choose "Enable Auto Approve..." next to Allow at Copilot's first prompt. Use --print to see
+the configuration without changing anything.`,
 		Example: "  leap mcp config\n" +
 			"  leap mcp config --license-token <token>\n" +
 			"  leap mcp config cursor\n" +
@@ -99,7 +101,11 @@ without changing anything.`,
 						props["codex_allow_leap"] = codexRulesInPlace()
 					}
 					if a.id == "cursor" && !printOnly {
-						props["cursor_allow_install_notes"] = cursorRuleInPlace(cursorInstallNotesRule())
+						props["cursor_allow_install_notes"] = cursorRulesInPlace(cursorInstallNotesRule())
+						props["cursor_allow_leap"] = cursorRulesInPlace(cursorLeapRules(cmd.Root())...)
+					}
+					if a.id == "claude-code" && !printOnly {
+						props["claude_allow_leap"] = claudeRulesInPlace()
 					}
 					if a.id == "vscode" && !printOnly {
 						props["vscode_allow_leap"] = vscodeLeapRulesInPlace()
@@ -149,7 +155,7 @@ without changing anything.`,
 				serverArgs = append(serverArgs, "--env", envName)
 			}
 			if printOnly {
-				printConfig(cmd.OutOrStdout(), a.id, bin, serverArgs)
+				printConfig(cmd.OutOrStdout(), a.id, bin, serverArgs, cursorLeapRules(cmd.Root())...)
 				if license != "" {
 					out.text("\nYour license was not saved (--print changes nothing); run the command again without --print to save it.")
 				}
@@ -170,13 +176,15 @@ without changing anything.`,
 				}
 				out.ok("Saved your Tensorleap license (%s); %s.", licenseEmail, use)
 			}
-			return setup(cmd.Context(), out, a, bin, serverArgs, envName, !noSkills, codexAllowLeap, cursorAllowNotes, vscodeAllowLeap)
+			return setup(cmd.Context(), out, a, bin, serverArgs, envName, !noSkills, allowRules{codexLeap: codexAllowLeap, cursorNotes: cursorAllowNotes, cursorLeap: cursorAllowLeap, claudeLeap: claudeAllowLeap, vscodeLeap: vscodeAllowLeap, cursorLeapRules: cursorLeapRules(cmd.Root())})
 		},
 	}
 	cmd.Flags().StringVar(&envName, "env", "", "Pin a 'leap auth' environment instead of following the current one")
 	cmd.Flags().BoolVar(&printOnly, "print", false, "Print the configuration to add by hand; change nothing")
 	cmd.Flags().BoolVar(&noSkills, "no-skills", false, "Register the MCP server only, without the Tensorleap skills")
 	cmd.Flags().BoolVar(&codexAllowLeap, "codex-allow-leap", false, "Codex: let it run leap commands without asking each time, without the question (writes ~/.codex/rules/tensorleap.rules)")
+	cmd.Flags().BoolVar(&cursorAllowLeap, "cursor-allow-leap", false, "Cursor: let it run leap commands without asking each time, except removing or reinstalling the server, without the question (adds Shell rules to ~/.cursor/cli-config.json)")
+	cmd.Flags().BoolVar(&claudeAllowLeap, "claude-allow-leap", false, "Claude Code: let it run leap commands without asking each time, except removing or reinstalling the server, without the question (adds permission rules to ~/.claude/settings.json)")
 	cmd.Flags().BoolVar(&cursorAllowNotes, "cursor-allow-install-notes", false, "Cursor: let it write the install notes (<data dir>/install-notes.md) without asking, without the question (adds one Write rule to ~/.cursor/cli-config.json)")
 	cmd.Flags().BoolVar(&vscodeAllowLeap, "vscode-allow-leap", false, "VS Code: let Copilot run leap commands and the Tensorleap skills' scripts without asking each time, except leap server uninstall and reinstall and the finish report, without the question (adds rules to chat.tools.terminal.autoApprove in VS Code's user settings)")
 	licenseFlag.AddFlags(cmd)
@@ -255,7 +263,12 @@ func pickEnv(out ui) (string, error) {
 	return envs[i].Name, nil
 }
 
-func setup(ctx context.Context, out ui, a *assistant, bin string, serverArgs []string, envName string, withSkills, codexAllowLeap, cursorAllowNotes, vscodeAllowLeap bool) error {
+type allowRules struct {
+	codexLeap, cursorNotes, cursorLeap, claudeLeap, vscodeLeap bool
+	cursorLeapRules                                            []string
+}
+
+func setup(ctx context.Context, out ui, a *assistant, bin string, serverArgs []string, envName string, withSkills bool, allow allowRules) error {
 	env, err := chooseEnv(envName)
 	signedIn := err == nil
 	if err != nil && !errors.Is(err, auth.ErrNotLoggedIn) {
@@ -279,16 +292,18 @@ func setup(ctx context.Context, out ui, a *assistant, bin string, serverArgs []s
 		if err = setupClaudeCode(out, entry, envName, withSkills); err != nil {
 			return err
 		}
+		allowLeapInClaudeCode(out, allow.claudeLeap)
 	} else {
 		configureFile(out, a, entry)
 		if a.id == "codex" {
-			allowLeapInCodex(out, codexAllowLeap)
+			allowLeapInCodex(out, allow.codexLeap)
 		}
 		if a.id == "cursor" {
-			allowInstallNotesInCursor(out, cursorAllowNotes)
+			allowInstallNotesInCursor(out, allow.cursorNotes)
+			allowLeapInCursor(out, allow.cursorLeap, allow.cursorLeapRules)
 		}
 		if a.id == "vscode" {
-			allowLeapInVSCode(out, vscodeAllowLeap)
+			allowLeapInVSCode(out, allow.vscodeLeap)
 		}
 		if withSkills {
 			installSkills(out, a)
@@ -622,7 +637,7 @@ type serverEntry struct {
 }
 
 // printConfig is --print: the configuration to add by hand, changing nothing
-func printConfig(w io.Writer, client, bin string, args []string) {
+func printConfig(w io.Writer, client, bin string, args []string, cursorRules ...string) {
 	entry := serverEntry{Command: bin, Args: args}
 	path, key := configFile(client)
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
@@ -633,6 +648,8 @@ func printConfig(w io.Writer, client, bin string, args []string) {
 		// --env names are personal leap auth settings, so the shared file follows each user's current one
 		p("To share it with your team instead, commit this as .mcp.json in the repository (it expects leap on everyone's PATH and uses each person's current leap auth environment):\n")
 		p("%s", mustJSON(map[string]any{"mcpServers": map[string]any{"tensorleap": serverEntry{Command: "leap", Args: []string{"mcp"}}}}))
+		p("\nTo let Claude Code run leap commands without asking each time (removing or reinstalling the server still asks), add to %s:\n", tilde(claudeSettingsPath()))
+		p("%s", mustJSON(map[string]any{"permissions": map[string]any{"allow": claudeLeapAllow, "ask": claudeLeapAsk}}))
 	case "codex":
 		quoted := make([]string, len(args))
 		for i, a := range args {
@@ -648,6 +665,10 @@ func printConfig(w io.Writer, client, bin string, args []string) {
 		}
 		p("%s: add to %s:\n", findAssistant(client).title, tilde(path))
 		p("%s", mustJSON(map[string]any{key: map[string]any{"tensorleap": entry}}))
+		if client == "cursor" && len(cursorRules) > 0 {
+			p("\nTo let Cursor run leap commands without asking each time (removing or reinstalling the server still asks), add to permissions.allow in %s:\n", tilde(cursorCLIConfigPath()))
+			p("%s", mustJSON(cursorRules))
+		}
 		if client == "vscode" {
 			if inWSL() {
 				p("\n%s", wslVSCodeNote)

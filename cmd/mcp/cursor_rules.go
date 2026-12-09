@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"github.com/tensorleap/helm-charts/pkg/local"
 )
@@ -48,28 +49,40 @@ type cursorPermissions struct {
 	} `json:"permissions"`
 }
 
-// cursorRuleInPlace says whether Cursor's CLI config already allows rule
-func cursorRuleInPlace(rule string) bool {
+// cursorRulesInPlace says whether Cursor's CLI config already allows every one of rules
+func cursorRulesInPlace(rules ...string) bool {
 	b, err := os.ReadFile(cursorCLIConfigPath())
-	if err != nil {
+	if err != nil || len(rules) == 0 {
 		return false
 	}
 	var c cursorPermissions
 	if json.Unmarshal(b, &c) != nil || c.Permissions == nil || c.Permissions.Allow == nil {
 		return false
 	}
-	for _, r := range *c.Permissions.Allow {
-		if r == rule {
-			return true
-		}
-	}
-	return false
+	return len(missingRules(*c.Permissions.Allow, rules)) == 0
 }
 
-// addCursorAllowRule adds rule to permissions.allow in Cursor's CLI config, editing only that list's text,
+func missingRules(have, want []string) []string {
+	missing := []string{}
+	for _, w := range want {
+		found := false
+		for _, h := range have {
+			if h == w {
+				found = true
+				break
+			}
+		}
+		if !found {
+			missing = append(missing, w)
+		}
+	}
+	return missing
+}
+
+// addCursorAllowRules adds rules to permissions.allow in Cursor's CLI config, editing only that list's text,
 // so every other setting keeps its value, formatting and order. A missing file is created with the fields
 // Cursor requires; a file that isn't plain JSON, or whose permissions aren't the expected shape, is left alone.
-func addCursorAllowRule(rule string) error {
+func addCursorAllowRules(rules ...string) error {
 	path := cursorCLIConfigPath()
 	old, err := os.ReadFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -79,7 +92,7 @@ func addCursorAllowRule(rule string) error {
 		fresh := map[string]any{
 			"version":     1,
 			"editor":      map[string]any{"vimMode": false},
-			"permissions": map[string]any{"allow": []string{rule}, "deny": []string{}},
+			"permissions": map[string]any{"allow": rules, "deny": []string{}},
 		}
 		out, _ := json.MarshalIndent(fresh, "", "  ")
 		_, err := writeWithBackup(path, old, append(out, '\n'))
@@ -96,12 +109,11 @@ func addCursorAllowRule(rule string) error {
 	if c.Permissions != nil && c.Permissions.Allow != nil {
 		allow = *c.Permissions.Allow
 	}
-	for _, r := range allow {
-		if r == rule {
-			return nil
-		}
+	missing := missingRules(allow, rules)
+	if len(missing) == 0 {
+		return nil
 	}
-	out, err := patchJSON(old, "permissions", "allow", append(allow, rule))
+	out, err := patchJSON(old, "permissions", "allow", append(allow, missing...))
 	if err == nil && c.Permissions == nil {
 		// a new permissions object gets both lists Cursor requires; an existing one keeps its own
 		out, err = patchJSON(out, "permissions", "deny", []string{})
@@ -121,7 +133,7 @@ func allowInstallNotesInCursor(out ui, allow bool) {
 	}
 	rule := cursorInstallNotesRule()
 	path := tilde(cursorCLIConfigPath())
-	if cursorRuleInPlace(rule) {
+	if cursorRulesInPlace(rule) {
 		out.ok("Cursor writes the install notes without asking (%s in %s)", rule, path)
 		return
 	}
@@ -137,9 +149,56 @@ func allowInstallNotesInCursor(out ui, allow bool) {
 		out.skip("Cursor asks before each write to the install notes; to stop that, run: leap mcp config cursor --cursor-allow-install-notes")
 		return
 	}
-	if err := addCursorAllowRule(rule); err != nil {
+	if err := addCursorAllowRules(rule); err != nil {
 		out.warn("Could not update %s: %v", path, err)
 		return
 	}
 	out.ok("Cursor writes the install notes without asking (%s in %s)", rule, path)
+}
+
+func cursorLeapRules(root *cobra.Command) []string {
+	rules := []string{}
+	for _, c := range root.Commands() {
+		if !c.IsAvailableCommand() {
+			continue
+		}
+		if c.Name() != "server" {
+			rules = append(rules, fmt.Sprintf("Shell(%s %s)", root.Name(), c.Name()))
+			continue
+		}
+		for _, s := range c.Commands() {
+			if s.IsAvailableCommand() && !askedServerCommands[s.Name()] {
+				rules = append(rules, fmt.Sprintf("Shell(%s server %s)", root.Name(), s.Name()))
+			}
+		}
+	}
+	return rules
+}
+
+func allowLeapInCursor(out ui, allow bool, rules []string) {
+	if len(rules) == 0 {
+		return
+	}
+	path := tilde(cursorCLIConfigPath())
+	if cursorRulesInPlace(rules...) {
+		out.ok("Cursor runs leap commands without asking, except removing or reinstalling the server (%s)", path)
+		return
+	}
+	if !allow && interactive() {
+		i, err := choose(out, "Let Cursor run leap commands without asking each time? (adds one Shell rule per leap command to "+path+")", "",
+			[]choice{
+				{label: "Yes, run leap commands without asking", detail: "leap server uninstall and leap server reinstall still ask"},
+				{label: "No, ask me each time"},
+			}, 0)
+		allow = err == nil && i == 0
+	}
+	if !allow {
+		out.skip("Cursor asks before each leap command; to stop that, run: leap mcp config cursor --cursor-allow-leap")
+		return
+	}
+	if err := addCursorAllowRules(rules...); err != nil {
+		out.warn("Could not update %s: %v", path, err)
+		return
+	}
+	out.ok("Cursor runs leap commands without asking, except removing or reinstalling the server (%s)", path)
 }
