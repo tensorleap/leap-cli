@@ -68,6 +68,11 @@ func TestCodexAllowLeapWritesOnlyItsOwnRulesFile(t *testing.T) {
 	if err != nil || string(got) != codexRules || !strings.Contains(string(got), `prefix_rule(pattern=["leap"], decision="allow")`) {
 		t.Fatalf("tensorleap.rules: %q %v", got, err)
 	}
+	for _, sub := range []string{"uninstall", "reinstall"} {
+		if !strings.Contains(string(got), `prefix_rule(pattern=["leap", "server", "`+sub+`"], decision="prompt")`) {
+			t.Errorf("leap server %s is not asked: %q", sub, got)
+		}
+	}
 	if other, _ := os.ReadFile(filepath.Join(rulesDir, "default.rules")); string(other) != mine {
 		t.Fatalf("the user's own rules file changed: %q", other)
 	}
