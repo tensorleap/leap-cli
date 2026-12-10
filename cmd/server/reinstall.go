@@ -96,12 +96,9 @@ func NewReinstallCmd() *cobra.Command {
 				recommendCliUpgradeMessage()
 			}
 
-			err = applyLicense(cmd, licenseFlag)
-			if err != nil {
-				return err
-			}
-
-			return nil
+			return keepNextSteps(cmd, func() error {
+				return applyLicense(cmd, licenseFlag)
+			})
 		},
 	}
 
