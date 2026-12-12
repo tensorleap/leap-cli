@@ -165,9 +165,9 @@ installFile() {
 
 # prepareServerHost does the one-time root setup for a Tensorleap server while sudo is at hand, so a later
 # `leap server install` (often run by an AI assistant, with no terminal for a sudo password) needs none.
-# Only on Linux machines with docker: a client-only laptop gets no tensorleap group or data dir.
+# Only on Linux machines with docker or podman: a client-only laptop gets no tensorleap group or data dir.
 prepareServerHost() {
-  if [ "$OS" != "linux" ] || [ "$USE_SUDO" != "true" ] || ! command -v docker &> /dev/null; then
+  if [ "$OS" != "linux" ] || [ "$USE_SUDO" != "true" ] || { ! command -v docker &> /dev/null && ! command -v podman &> /dev/null; }; then
     return 0
   fi
   if ! $APP_NAME server --help 2> /dev/null | grep -qE '^[[:space:]]+prepare[[:space:]]'; then
