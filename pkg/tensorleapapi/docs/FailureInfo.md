@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 **Message** | **string** |  | 
 **EngineSettingKey** | Pointer to [**EngineSettingKey**](EngineSettingKey.md) |  | [optional] 
 **ExtraFailureData** | Pointer to **string** |  | [optional] 
+**PythonPackages** | Pointer to [**PythonPackagesResult**](PythonPackagesResult.md) |  | [optional] 
 
 ## Methods
 
@@ -96,6 +97,31 @@ SetExtraFailureData sets ExtraFailureData field to given value.
 `func (o *FailureInfo) HasExtraFailureData() bool`
 
 HasExtraFailureData returns a boolean if a field has been set.
+
+### GetPythonPackages
+
+`func (o *FailureInfo) GetPythonPackages() PythonPackagesResult`
+
+GetPythonPackages returns the PythonPackages field if non-nil, zero value otherwise.
+
+### GetPythonPackagesOk
+
+`func (o *FailureInfo) GetPythonPackagesOk() (*PythonPackagesResult, bool)`
+
+GetPythonPackagesOk returns a tuple with the PythonPackages field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetPythonPackages
+
+`func (o *FailureInfo) SetPythonPackages(v PythonPackagesResult)`
+
+SetPythonPackages sets PythonPackages field to given value.
+
+### HasPythonPackages
+
+`func (o *FailureInfo) HasPythonPackages() bool`
+
+HasPythonPackages returns a boolean if a field has been set.
 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

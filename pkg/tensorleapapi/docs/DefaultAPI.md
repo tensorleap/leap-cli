@@ -74,6 +74,7 @@ Method | HTTP request | Description
 [**GetCollectionSampleOrder**](DefaultAPI.md#GetCollectionSampleOrder) | **Post** /sample-collection/getCollectionSampleOrder | 
 [**GetCollectionSamplesMetadata**](DefaultAPI.md#GetCollectionSamplesMetadata) | **Post** /sample-collection/getCollectionSamplesMetadata | 
 [**GetColorSupplierData**](DefaultAPI.md#GetColorSupplierData) | **Get** /projects/getColorSupplierData/{projectId} | 
+[**GetCompareStats**](DefaultAPI.md#GetCompareStats) | **Post** /sessionmetrics/getCompareStats | 
 [**GetConfusionMatrixLabels**](DefaultAPI.md#GetConfusionMatrixLabels) | **Post** /sessionmetrics/getConfusionMatrixLabels | 
 [**GetConfusionMatrixResultCombinations**](DefaultAPI.md#GetConfusionMatrixResultCombinations) | **Post** /sessionmetrics/getConfusionMatrixResultCombinations | 
 [**GetConfusionMatrixTable**](DefaultAPI.md#GetConfusionMatrixTable) | **Post** /sessionmetrics/getConfusionMatrixTable | 
@@ -107,6 +108,7 @@ Method | HTTP request | Description
 [**GetMeanAveragePrecision**](DefaultAPI.md#GetMeanAveragePrecision) | **Post** /sessionmetrics/getMeanAveragePrecision | 
 [**GetNotifications**](DefaultAPI.md#GetNotifications) | **Post** /notifications/getNotifications | 
 [**GetNotificationsByFilter**](DefaultAPI.md#GetNotificationsByFilter) | **Post** /notifications/getNotificationsByFilter | 
+[**GetPairedCompareStats**](DefaultAPI.md#GetPairedCompareStats) | **Post** /sessionmetrics/getPairedCompareStats | 
 [**GetPopulationExplorationStatus**](DefaultAPI.md#GetPopulationExplorationStatus) | **Post** /visualizations/getPopulationExplorationStatus | 
 [**GetPrCurve**](DefaultAPI.md#GetPrCurve) | **Post** /sessionmetrics/getPrCurve | 
 [**GetPrecisionScore**](DefaultAPI.md#GetPrecisionScore) | **Post** /sessionmetrics/getPrecisionScore | 
@@ -115,7 +117,10 @@ Method | HTTP request | Description
 [**GetProjectReports**](DefaultAPI.md#GetProjectReports) | **Post** /analysis-reports/getProjectReports | 
 [**GetProjectSlimVersions**](DefaultAPI.md#GetProjectSlimVersions) | **Post** /versions/getProjectSlimVersions | 
 [**GetProjects**](DefaultAPI.md#GetProjects) | **Post** /projects/getProjects | 
+[**GetPythonPackagesStatus**](DefaultAPI.md#GetPythonPackagesStatus) | **Post** /pythonPackages/getStatus | 
 [**GetRecallScore**](DefaultAPI.md#GetRecallScore) | **Post** /sessionmetrics/getRecallScore | 
+[**GetReport**](DefaultAPI.md#GetReport) | **Post** /analysis-reports/getReport | 
+[**GetRequirementsCheck**](DefaultAPI.md#GetRequirementsCheck) | **Post** /pythonPackages/getRequirementsCheck | 
 [**GetRoc**](DefaultAPI.md#GetRoc) | **Post** /sessionmetrics/getRoc | 
 [**GetSampleAssets**](DefaultAPI.md#GetSampleAssets) | **Post** /analysis-export/getSampleAssets | 
 [**GetSampleCollections**](DefaultAPI.md#GetSampleCollections) | **Post** /sample-collection/getSampleCollections | 
@@ -171,6 +176,7 @@ Method | HTTP request | Description
 [**RemoveSamplesCollection**](DefaultAPI.md#RemoveSamplesCollection) | **Post** /sample-collection/removeSampleCollections | 
 [**RemoveSamplesFromCollection**](DefaultAPI.md#RemoveSamplesFromCollection) | **Post** /sample-collection/removeSamplesFromCollection | 
 [**RenameExperiment**](DefaultAPI.md#RenameExperiment) | **Post** /versions/renameExperiment | 
+[**ReplaceInsightsPreview**](DefaultAPI.md#ReplaceInsightsPreview) | **Post** /insights/replaceInsightsPreview | 
 [**ReportApproval**](DefaultAPI.md#ReportApproval) | **Post** /insights/reportApproval | 
 [**RequestPasswordReset**](DefaultAPI.md#RequestPasswordReset) | **Post** /auth/requestPasswordReset | 
 [**ResetEvaluate**](DefaultAPI.md#ResetEvaluate) | **Post** /evaluate/resetEvaluate | 
@@ -192,6 +198,7 @@ Method | HTTP request | Description
 [**SetUserNotificationsAsRead**](DefaultAPI.md#SetUserNotificationsAsRead) | **Post** /notifications/setUserNotificationsAsRead | 
 [**SetVersionColor**](DefaultAPI.md#SetVersionColor) | **Post** /versions/setVersionColor | 
 [**SetVersionUpdateActions**](DefaultAPI.md#SetVersionUpdateActions) | **Post** /versions/setVersionUpdateActions | 
+[**StartRequirementsCheck**](DefaultAPI.md#StartRequirementsCheck) | **Post** /pythonPackages/startRequirementsCheck | 
 [**StartTrial**](DefaultAPI.md#StartTrial) | **Post** /auth/startTrial | 
 [**StopJob**](DefaultAPI.md#StopJob) | **Post** /jobs/stopJob | 
 [**TagModel**](DefaultAPI.md#TagModel) | **Post** /versions/tagModel | 
@@ -4609,6 +4616,70 @@ Name | Type | Description  | Notes
 [[Back to README]](../README.md)
 
 
+## GetCompareStats
+
+> CompareStatsResponse GetCompareStats(ctx).CompareStatsParams(compareStatsParams).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+	compareStatsParams := *openapiclient.NewCompareStatsParams("ProjectId_example", "ReferenceVersionId_example", "CandidateVersionId_example", []string{"Fields_example"}, []openapiclient.ComparePopulation{*openapiclient.NewComparePopulation("Id_example", []openapiclient.ESFilter{*openapiclient.NewESFilter(openapiclient.FilterOperatorType("between"), "Field_example", *openapiclient.NewESFilterValue())})}) // CompareStatsParams | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.GetCompareStats(context.Background()).CompareStatsParams(compareStatsParams).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.GetCompareStats``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetCompareStats`: CompareStatsResponse
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.GetCompareStats`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetCompareStatsRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **compareStatsParams** | [**CompareStatsParams**](CompareStatsParams.md) |  | 
+
+### Return type
+
+[**CompareStatsResponse**](CompareStatsResponse.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
 ## GetConfusionMatrixLabels
 
 > ConfusionMatrixLabelsResponse GetConfusionMatrixLabels(ctx).GetConfusionMatrixLabels(getConfusionMatrixLabels).Execute()
@@ -6696,6 +6767,70 @@ Name | Type | Description  | Notes
 [[Back to README]](../README.md)
 
 
+## GetPairedCompareStats
+
+> PairedCompareStatsResponse GetPairedCompareStats(ctx).CompareStatsParams(compareStatsParams).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+	compareStatsParams := *openapiclient.NewCompareStatsParams("ProjectId_example", "ReferenceVersionId_example", "CandidateVersionId_example", []string{"Fields_example"}, []openapiclient.ComparePopulation{*openapiclient.NewComparePopulation("Id_example", []openapiclient.ESFilter{*openapiclient.NewESFilter(openapiclient.FilterOperatorType("between"), "Field_example", *openapiclient.NewESFilterValue())})}) // CompareStatsParams | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.GetPairedCompareStats(context.Background()).CompareStatsParams(compareStatsParams).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.GetPairedCompareStats``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetPairedCompareStats`: PairedCompareStatsResponse
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.GetPairedCompareStats`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetPairedCompareStatsRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **compareStatsParams** | [**CompareStatsParams**](CompareStatsParams.md) |  | 
+
+### Return type
+
+[**PairedCompareStatsResponse**](PairedCompareStatsResponse.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
 ## GetPopulationExplorationStatus
 
 > PopulationExplorationResponse GetPopulationExplorationStatus(ctx).PopulationExplorationParams(populationExplorationParams).Execute()
@@ -7203,6 +7338,65 @@ Other parameters are passed through a pointer to a apiGetProjectsRequest struct 
 [[Back to README]](../README.md)
 
 
+## GetPythonPackagesStatus
+
+> PythonPackagesStatus GetPythonPackagesStatus(ctx).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.GetPythonPackagesStatus(context.Background()).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.GetPythonPackagesStatus``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetPythonPackagesStatus`: PythonPackagesStatus
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.GetPythonPackagesStatus`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+This endpoint does not need any parameter.
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetPythonPackagesStatusRequest struct via the builder pattern
+
+
+### Return type
+
+[**PythonPackagesStatus**](PythonPackagesStatus.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
 ## GetRecallScore
 
 > MultiChartsResponse GetRecallScore(ctx).Body(body).Execute()
@@ -7252,6 +7446,134 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**MultiChartsResponse**](MultiChartsResponse.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## GetReport
+
+> GetAnalysisReportResponse GetReport(ctx).GetAnalysisReportParams(getAnalysisReportParams).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+	getAnalysisReportParams := *openapiclient.NewGetAnalysisReportParams("ProjectId_example", "ReportId_example") // GetAnalysisReportParams | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.GetReport(context.Background()).GetAnalysisReportParams(getAnalysisReportParams).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.GetReport``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetReport`: GetAnalysisReportResponse
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.GetReport`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetReportRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **getAnalysisReportParams** | [**GetAnalysisReportParams**](GetAnalysisReportParams.md) |  | 
+
+### Return type
+
+[**GetAnalysisReportResponse**](GetAnalysisReportResponse.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## GetRequirementsCheck
+
+> RequirementsCheckResponse GetRequirementsCheck(ctx).GetRequirementsCheckParams(getRequirementsCheckParams).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+	getRequirementsCheckParams := *openapiclient.NewGetRequirementsCheckParams("CheckId_example") // GetRequirementsCheckParams | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.GetRequirementsCheck(context.Background()).GetRequirementsCheckParams(getRequirementsCheckParams).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.GetRequirementsCheck``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `GetRequirementsCheck`: RequirementsCheckResponse
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.GetRequirementsCheck`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiGetRequirementsCheckRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **getRequirementsCheckParams** | [**GetRequirementsCheckParams**](GetRequirementsCheckParams.md) |  | 
+
+### Return type
+
+[**RequirementsCheckResponse**](RequirementsCheckResponse.md)
 
 ### Authorization
 
@@ -10255,7 +10577,7 @@ import (
 )
 
 func main() {
-	publishAnalysisReportParams := *openapiclient.NewPublishAnalysisReportParams("ProjectId_example", "VersionId_example", "Title_example", "Summary_example", "Html_example") // PublishAnalysisReportParams | 
+	publishAnalysisReportParams := *openapiclient.NewPublishAnalysisReportParams("ProjectId_example", "VersionId_example", "Title_example", "Summary_example") // PublishAnalysisReportParams | 
 
 	configuration := openapiclient.NewConfiguration()
 	apiClient := openapiclient.NewAPIClient(configuration)
@@ -10731,6 +11053,70 @@ Name | Type | Description  | Notes
 
 - **Content-Type**: application/json
 - **Accept**: Not defined
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## ReplaceInsightsPreview
+
+> ReplaceInsightsPreview ReplaceInsightsPreview(ctx).ReplaceInsightsPreviewParams(replaceInsightsPreviewParams).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+	replaceInsightsPreviewParams := *openapiclient.NewReplaceInsightsPreviewParams("ProjectId_example", "VersionId_example") // ReplaceInsightsPreviewParams | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.ReplaceInsightsPreview(context.Background()).ReplaceInsightsPreviewParams(replaceInsightsPreviewParams).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.ReplaceInsightsPreview``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `ReplaceInsightsPreview`: ReplaceInsightsPreview
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.ReplaceInsightsPreview`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiReplaceInsightsPreviewRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **replaceInsightsPreviewParams** | [**ReplaceInsightsPreviewParams**](ReplaceInsightsPreviewParams.md) |  | 
+
+### Return type
+
+[**ReplaceInsightsPreview**](ReplaceInsightsPreview.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
 [[Back to Model list]](../README.md#documentation-for-models)
@@ -12034,6 +12420,70 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**SetVersionUpdateActionsResponse**](SetVersionUpdateActionsResponse.md)
+
+### Authorization
+
+[jwt](../README.md#jwt)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints)
+[[Back to Model list]](../README.md#documentation-for-models)
+[[Back to README]](../README.md)
+
+
+## StartRequirementsCheck
+
+> RequirementsCheckResponse StartRequirementsCheck(ctx).StartRequirementsCheckParams(startRequirementsCheckParams).Execute()
+
+
+
+### Example
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	openapiclient "github.com/tensorleap/cli-go/pkg/tensorleapapi/tensorleapapi"
+)
+
+func main() {
+	startRequirementsCheckParams := *openapiclient.NewStartRequirementsCheckParams() // StartRequirementsCheckParams | 
+
+	configuration := openapiclient.NewConfiguration()
+	apiClient := openapiclient.NewAPIClient(configuration)
+	resp, r, err := apiClient.DefaultAPI.StartRequirementsCheck(context.Background()).StartRequirementsCheckParams(startRequirementsCheckParams).Execute()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error when calling `DefaultAPI.StartRequirementsCheck``: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Full HTTP response: %v\n", r)
+	}
+	// response from `StartRequirementsCheck`: RequirementsCheckResponse
+	fmt.Fprintf(os.Stdout, "Response from `DefaultAPI.StartRequirementsCheck`: %v\n", resp)
+}
+```
+
+### Path Parameters
+
+
+
+### Other Parameters
+
+Other parameters are passed through a pointer to a apiStartRequirementsCheckRequest struct via the builder pattern
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **startRequirementsCheckParams** | [**StartRequirementsCheckParams**](StartRequirementsCheckParams.md) |  | 
+
+### Return type
+
+[**RequirementsCheckResponse**](RequirementsCheckResponse.md)
 
 ### Authorization
 
