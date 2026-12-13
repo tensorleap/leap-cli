@@ -175,7 +175,7 @@ prepareServerHost() {
     return 0
   fi
   runAsRoot "$(command -v $APP_NAME)" server prepare ||
-    echo "Skipped the one-time server setup; leap server install will ask for sudo instead (or run: sudo leap server prepare)"
+    echo "Skipped the one-time server setup; leap server install will ask for sudo instead (or run: sudo $(command -v $APP_NAME) server prepare)"
 }
 
 # fail_trap is executed if an error occurs.
