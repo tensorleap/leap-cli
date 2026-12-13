@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **Description** | Pointer to **string** |  | [optional] 
 **Category** | [**SettingsCategory**](SettingsCategory.md) |  | 
 **Disabled** | Pointer to **bool** |  | [optional] 
+**Group** | Pointer to [**SettingsGroup**](SettingsGroup.md) |  | [optional] 
 **Type** | **string** |  | 
 **Def** | Pointer to **NullableFloat64** |  | [optional] 
 **Options** | Pointer to **[]float64** |  | [optional] 
@@ -16,6 +17,8 @@ Name | Type | Description | Notes
 **Pattern** | Pointer to **string** |  | [optional] 
 **Required** | Pointer to **bool** |  | [optional] 
 **Placeholder** | Pointer to **string** |  | [optional] 
+**Secret** | Pointer to **bool** |  | [optional] 
+**Multiline** | Pointer to **bool** |  | [optional] 
 **Step** | Pointer to **float64** |  | [optional] 
 **Max** | Pointer to **float64** |  | [optional] 
 **Min** | Pointer to **float64** |  | [optional] 
@@ -135,6 +138,31 @@ SetDisabled sets Disabled field to given value.
 `func (o *SettingSchema) HasDisabled() bool`
 
 HasDisabled returns a boolean if a field has been set.
+
+### GetGroup
+
+`func (o *SettingSchema) GetGroup() SettingsGroup`
+
+GetGroup returns the Group field if non-nil, zero value otherwise.
+
+### GetGroupOk
+
+`func (o *SettingSchema) GetGroupOk() (*SettingsGroup, bool)`
+
+GetGroupOk returns a tuple with the Group field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetGroup
+
+`func (o *SettingSchema) SetGroup(v SettingsGroup)`
+
+SetGroup sets Group field to given value.
+
+### HasGroup
+
+`func (o *SettingSchema) HasGroup() bool`
+
+HasGroup returns a boolean if a field has been set.
 
 ### GetType
 
@@ -340,6 +368,56 @@ SetPlaceholder sets Placeholder field to given value.
 `func (o *SettingSchema) HasPlaceholder() bool`
 
 HasPlaceholder returns a boolean if a field has been set.
+
+### GetSecret
+
+`func (o *SettingSchema) GetSecret() bool`
+
+GetSecret returns the Secret field if non-nil, zero value otherwise.
+
+### GetSecretOk
+
+`func (o *SettingSchema) GetSecretOk() (*bool, bool)`
+
+GetSecretOk returns a tuple with the Secret field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetSecret
+
+`func (o *SettingSchema) SetSecret(v bool)`
+
+SetSecret sets Secret field to given value.
+
+### HasSecret
+
+`func (o *SettingSchema) HasSecret() bool`
+
+HasSecret returns a boolean if a field has been set.
+
+### GetMultiline
+
+`func (o *SettingSchema) GetMultiline() bool`
+
+GetMultiline returns the Multiline field if non-nil, zero value otherwise.
+
+### GetMultilineOk
+
+`func (o *SettingSchema) GetMultilineOk() (*bool, bool)`
+
+GetMultilineOk returns a tuple with the Multiline field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetMultiline
+
+`func (o *SettingSchema) SetMultiline(v bool)`
+
+SetMultiline sets Multiline field to given value.
+
+### HasMultiline
+
+`func (o *SettingSchema) HasMultiline() bool`
+
+HasMultiline returns a boolean if a field has been set.
 
 ### GetStep
 
