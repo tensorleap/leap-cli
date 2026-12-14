@@ -20,6 +20,7 @@ import (
 	"github.com/tensorleap/leap-cli/pkg/analytics"
 	"github.com/tensorleap/leap-cli/pkg/auth"
 	"github.com/tensorleap/leap-cli/pkg/config"
+	"github.com/tensorleap/leap-cli/pkg/log"
 )
 
 type sentEvent struct {
@@ -37,6 +38,7 @@ func runWithStubs(t *testing.T, newCmd func() *cobra.Command, failAt string, arg
 		sendEvent, installedVersion, initDataDir, runInstall, runReinstall, applyLicense, ensureNotes = oldSend, oldVersion, oldInit, oldInstall, oldReinstall, oldApply, oldNotes
 	})
 	ensureNotes = func() {}
+	t.Setenv(local.DATA_DIR_ENV_NAME, t.TempDir())
 	sendEvent = func(e analytics.EventType, props map[string]interface{}) {
 		events = append(events, sentEvent{e, props})
 	}
@@ -60,6 +62,7 @@ func runWithStubs(t *testing.T, newCmd func() *cobra.Command, failAt string, arg
 	applyLicense = func(_ *cobra.Command, f *auth.LicenseFlag) error {
 		if f.HasLicense() {
 			applied, _ = f.PrepareLicenseToken()
+			log.Info("License set successfully")
 		}
 		return nil
 	}
