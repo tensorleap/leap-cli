@@ -156,6 +156,8 @@ func allowInstallNotesInCursor(out ui, allow bool) {
 	out.ok("Cursor writes the install notes without asking (%s in %s)", rule, path)
 }
 
+var askedServerCommands = map[string]bool{"uninstall": true, "reinstall": true}
+
 func cursorLeapRules(root *cobra.Command) []string {
 	rules := []string{}
 	for _, c := range root.Commands() {

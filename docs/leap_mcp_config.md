@@ -24,14 +24,13 @@ Codex runs commands in a sandbox without network, so it would ask before every l
 terminal leap offers to let it run them without asking (--codex-allow-leap does it without the
 question). Cursor asks before each write to the install skill's notes (<data dir>/install-notes.md);
 in a terminal leap offers to allow writing that one file (--cursor-allow-install-notes does it
-without the question). Claude Code and Cursor ask before each leap command; in a terminal leap offers
-to let them run leap commands without asking, except leap server uninstall and leap server reinstall
-(--claude-allow-leap and --cursor-allow-leap do it without the question). VS Code (Copilot) asks before
-each terminal command; in a terminal leap offers to add leap and the Tensorleap skills' scripts to VS
-Code's auto-approve list, except leap server uninstall, leap server reinstall and the script that sends
-the skills' finish report (--vscode-allow-leap does it without the question). VS Code uses the list
-once you choose "Enable Auto Approve..." next to Allow at Copilot's first prompt. Use --print to see
-the configuration without changing anything.
+without the question). Cursor asks before each leap command; in a terminal leap offers to let it run
+leap commands without asking, except leap server uninstall and leap server reinstall (--cursor-allow-leap
+does it without the question). VS Code (Copilot) asks before each terminal command; in a terminal leap
+offers to add leap and the Tensorleap skills' scripts to VS Code's auto-approve list, except leap server
+uninstall, leap server reinstall and the script that sends the skills' finish report (--vscode-allow-leap
+does it without the question). VS Code uses the list once you choose "Enable Auto Approve..." next to
+Allow at Copilot's first prompt. Use --print to see the configuration without changing anything.
 
 ```
 leap mcp config [claude-code|cursor|vscode|codex|windsurf|claude-desktop] [flags]
@@ -50,7 +49,6 @@ leap mcp config [claude-code|cursor|vscode|codex|windsurf|claude-desktop] [flags
 ### Options
 
 ```
-      --claude-allow-leap            Claude Code: let it run leap commands without asking each time, except removing or reinstalling the server, without the question (adds permission rules to ~/.claude/settings.json)
       --codex-allow-leap             Codex: let it run leap commands without asking each time, without the question (writes ~/.codex/rules/tensorleap.rules)
       --cursor-allow-install-notes   Cursor: let it write the install notes (<data dir>/install-notes.md) without asking, without the question (adds one Write rule to ~/.cursor/cli-config.json)
       --cursor-allow-leap            Cursor: let it run leap commands without asking each time, except removing or reinstalling the server, without the question (adds Shell rules to ~/.cursor/cli-config.json)
