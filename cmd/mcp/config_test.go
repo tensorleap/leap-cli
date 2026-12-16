@@ -32,10 +32,13 @@ func TestEverySnippetIsValidAndCopilotNoteOnlyForVSCode(t *testing.T) {
 			}
 			continue
 		}
-		start, end := strings.Index(out, "{"), strings.LastIndex(out, "}")
-		var v map[string]any
-		if err := json.Unmarshal([]byte(out[start:end+1]), &v); err != nil {
-			t.Errorf("%s: invalid JSON: %v", c, err)
+		for _, block := range strings.Split(out, "\n\n") {
+			if block = strings.TrimSpace(block); strings.HasPrefix(block, "{") || strings.HasPrefix(block, "[") {
+				var v any
+				if err := json.Unmarshal([]byte(block), &v); err != nil {
+					t.Errorf("%s: invalid JSON: %v\n%s", c, err, block)
+				}
+			}
 		}
 		if strings.Index(out, `"command"`) > strings.Index(out, `"args"`) {
 			t.Errorf("%s: command should come before args", c)

@@ -213,11 +213,6 @@ func askUserToSelectVersionWithCode(ctx context.Context, projectId string) (*Ver
 		return nil, fmt.Errorf("no versions with code found in project")
 	}
 
-	runsStatusesPerVersionId, err := model.GetRunsStatusesPerVersionId(ctx, projectId)
-	if err != nil {
-		return nil, err
-	}
-
 	maxLengthOfVersionName := 0
 	for _, version := range versionsWithCode {
 		if len(version.GetNotes()) > maxLengthOfVersionName {
@@ -229,7 +224,7 @@ func askUserToSelectVersionWithCode(ctx context.Context, projectId string) (*Ver
 	options := []string{}
 
 	for _, version := range versionsWithCode {
-		status, _, _ := model.CalcVersionStatus(&version, runsStatusesPerVersionId[version.GetCid()])
+		status, _, _ := model.CalcVersionStatus(&version)
 		displayName := model.FormatVersionDisplayName(&version, status, maxLengthOfVersionName)
 		options = append(options, displayName)
 

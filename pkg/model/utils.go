@@ -18,7 +18,6 @@ import (
 	"github.com/tensorleap/leap-cli/pkg/api"
 	"github.com/tensorleap/leap-cli/pkg/local"
 	"github.com/tensorleap/leap-cli/pkg/log"
-	runPkg "github.com/tensorleap/leap-cli/pkg/run"
 	"github.com/tensorleap/leap-cli/pkg/tensorleapapi"
 	"github.com/tensorleap/leap-cli/pkg/workspace"
 	"k8s.io/utils/strings/slices"
@@ -198,11 +197,6 @@ func AskUserForNewVersionOrSelectExistingVersion(ctx context.Context, projectId 
 		return versions[i].GetUpdatedAt().After(versions[j].GetUpdatedAt())
 	})
 
-	runsStatusesPerVersionId, err := GetRunsStatusesPerVersionId(ctx, projectId)
-	if err != nil {
-		return nil, err
-	}
-
 	maxLengthOfVersionName := 0
 	for _, version := range versions {
 		if len(version.GetNotes()) > maxLengthOfVersionName {
@@ -216,7 +210,7 @@ func AskUserForNewVersionOrSelectExistingVersion(ctx context.Context, projectId 
 	}
 
 	for _, version := range versions {
-		status, hasModel, hasUploadedModel := CalcVersionStatus(&version, runsStatusesPerVersionId[version.GetCid()])
+		status, hasModel, hasUploadedModel := CalcVersionStatus(&version)
 		displayName := FormatVersionDisplayName(&version, status, maxLengthOfVersionName)
 		options = append(options, displayName)
 
@@ -249,8 +243,8 @@ func AskUserForNewVersionOrSelectExistingVersion(ctx context.Context, projectId 
 	return &versionInfos[selectedIndex-1], nil
 }
 
-func versionInfoFromSlim(version *tensorleapapi.SlimVersion, runsStatusesPerVersionId map[string][]tensorleapapi.RunProcess) *VersionInfo {
-	status, hasModel, hasUploadedModel := CalcVersionStatus(version, runsStatusesPerVersionId[version.GetCid()])
+func versionInfoFromSlim(version *tensorleapapi.SlimVersion) *VersionInfo {
+	status, hasModel, hasUploadedModel := CalcVersionStatus(version)
 	return &VersionInfo{
 		VersionId:        version.GetCid(),
 		VersionName:      version.GetNotes(),
@@ -269,14 +263,10 @@ func ResolveVersionInfoFromRef(ctx context.Context, projectId, versionRef string
 	if err != nil {
 		return nil, err
 	}
-	runsStatusesPerVersionId, err := GetRunsStatusesPerVersionId(ctx, projectId)
-	if err != nil {
-		return nil, err
-	}
 	for i := range allVersions {
 		v := &allVersions[i]
 		if v.GetCid() == versionRef {
-			return versionInfoFromSlim(v, runsStatusesPerVersionId), nil
+			return versionInfoFromSlim(v), nil
 		}
 	}
 	var activeNameMatches []*tensorleapapi.SlimVersion
@@ -290,9 +280,9 @@ func ResolveVersionInfoFromRef(ctx context.Context, projectId, versionRef string
 	case 0:
 		return nil, fmt.Errorf("no active version found for %q (use the version id from the UI or API)", versionRef)
 	case 1:
-		return versionInfoFromSlim(activeNameMatches[0], runsStatusesPerVersionId), nil
+		return versionInfoFromSlim(activeNameMatches[0]), nil
 	default:
-		return pickAmbiguousVersion(versionRef, activeNameMatches, runsStatusesPerVersionId)
+		return pickAmbiguousVersion(versionRef, activeNameMatches)
 	}
 }
 
@@ -318,7 +308,6 @@ func PrintResolvedOverwriteTarget(originalRef string, info *VersionInfo) {
 func pickAmbiguousVersion(
 	versionRef string,
 	nameMatches []*tensorleapapi.SlimVersion,
-	runsStatusesPerVersionId map[string][]tensorleapapi.RunProcess,
 ) (*VersionInfo, error) {
 	maxLen := 0
 	for _, v := range nameMatches {
@@ -329,7 +318,7 @@ func pickAmbiguousVersion(
 	options := make([]string, len(nameMatches))
 	infos := make([]VersionInfo, len(nameMatches))
 	for i, v := range nameMatches {
-		status, hasModel, hasUploadedModel := CalcVersionStatus(v, runsStatusesPerVersionId[v.GetCid()])
+		status, hasModel, hasUploadedModel := CalcVersionStatus(v)
 		options[i] = FormatVersionDisplayName(v, status, maxLen)
 		infos[i] = VersionInfo{
 			VersionId:        v.GetCid(),
@@ -390,58 +379,4 @@ func FormatVersionDisplayName(version *tensorleapapi.SlimVersion, status Version
 	}
 
 	return fmt.Sprintf("%s %s %s", prefixIcon, displayName, updateAt)
-}
-
-func GetRunsStatusesPerVersionId(ctx context.Context, projectId string) (map[string][]tensorleapapi.RunProcess, error) {
-	// Pushes after the code-parse + import-model merger run under a single
-	// JOBSUBTYPE_PUSH; older versions still have the two split jobs. Include
-	// all three so CalcVersionStatus can see a terminated push regardless of
-	// which job shape produced it.
-	subTypes := []tensorleapapi.JobSubType{
-		tensorleapapi.JOBSUBTYPE_PUSH,
-		tensorleapapi.JOBSUBTYPE_IMPORT_MODEL,
-		tensorleapapi.JOBSUBTYPE_CODE_PARSE,
-	}
-
-	runs, err := runPkg.GetRuns(ctx, subTypes, []tensorleapapi.JobStatus{}, projectId)
-	if err != nil {
-		return nil, err
-	}
-
-	runsStatusesPerVersionId := make(map[string][]tensorleapapi.RunProcess)
-	for _, run := range runs {
-		runsStatusesPerVersionId[run.GetVersionId()] = append(runsStatusesPerVersionId[run.GetVersionId()], run)
-	}
-
-	return runsStatusesPerVersionId, nil
-}
-
-func CalcVersionStatus(version *tensorleapapi.SlimVersion, jobs []tensorleapapi.RunProcess) (VersionStatus, bool, bool) {
-	hasModel := version.HasModelId()
-	hasUploadedModel := version.HasUploadedModel()
-	if jobs == nil {
-		jobs = []tensorleapapi.RunProcess{}
-	}
-
-	lastJobByType := make(map[string]tensorleapapi.RunProcess)
-	for _, job := range jobs {
-		if last, ok := lastJobByType[job.GetJobType()]; !ok || job.GetCreatedAt() > last.GetCreatedAt() {
-			lastJobByType[job.GetJobType()] = job
-		}
-	}
-	for _, job := range lastJobByType {
-		if api.IsJobRunning(job.GetStatus()) {
-			return VersionStatus_RUNNING, hasModel, hasUploadedModel
-		}
-	}
-	if !hasModel {
-		return VersionStatus_FAILED, hasModel, hasUploadedModel
-	}
-	for _, job := range lastJobByType {
-		if api.IsJobFailed(job.GetStatus()) {
-			return VersionStatus_FAILED, hasModel, hasUploadedModel
-		}
-	}
-
-	return VersionStatus_FINISHED, hasModel, hasUploadedModel
 }

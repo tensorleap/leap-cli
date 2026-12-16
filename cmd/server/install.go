@@ -103,13 +103,13 @@ func NewInstallCmd() *cobra.Command {
 				recommendCliUpgradeMessage()
 			}
 
-			err = applyLicense(cmd, licenseFlag)
-			if err != nil {
-				return err
-			}
-
-			hint.Show(cmd.OutOrStdout(), "Next", hint.Integrate, hint.Registered(serverURL(res)))
-			return nil
+			return keepNextSteps(cmd, func() error {
+				if err := applyLicense(cmd, licenseFlag); err != nil {
+					return err
+				}
+				hint.Show(cmd.OutOrStdout(), "Next", hint.Integrate, hint.Registered(serverURL(res)))
+				return nil
+			})
 		},
 	}
 
