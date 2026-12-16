@@ -8,7 +8,8 @@ Name | Type | Description | Notes
 **VersionId** | **string** |  | 
 **Title** | **string** |  | 
 **Summary** | **string** |  | 
-**Html** | **string** |  | 
+**Content** | Pointer to [**ReportContent**](ReportContent.md) |  | [optional] 
+**Html** | Pointer to **string** |  | [optional] 
 **Markdown** | Pointer to **string** |  | [optional] 
 **Json** | Pointer to **string** |  | [optional] 
 
@@ -16,7 +17,7 @@ Name | Type | Description | Notes
 
 ### NewPublishAnalysisReportParams
 
-`func NewPublishAnalysisReportParams(projectId string, versionId string, title string, summary string, html string, ) *PublishAnalysisReportParams`
+`func NewPublishAnalysisReportParams(projectId string, versionId string, title string, summary string, ) *PublishAnalysisReportParams`
 
 NewPublishAnalysisReportParams instantiates a new PublishAnalysisReportParams object
 This constructor will assign default values to properties that have it defined,
@@ -111,6 +112,31 @@ and a boolean to check if the value has been set.
 SetSummary sets Summary field to given value.
 
 
+### GetContent
+
+`func (o *PublishAnalysisReportParams) GetContent() ReportContent`
+
+GetContent returns the Content field if non-nil, zero value otherwise.
+
+### GetContentOk
+
+`func (o *PublishAnalysisReportParams) GetContentOk() (*ReportContent, bool)`
+
+GetContentOk returns a tuple with the Content field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetContent
+
+`func (o *PublishAnalysisReportParams) SetContent(v ReportContent)`
+
+SetContent sets Content field to given value.
+
+### HasContent
+
+`func (o *PublishAnalysisReportParams) HasContent() bool`
+
+HasContent returns a boolean if a field has been set.
+
 ### GetHtml
 
 `func (o *PublishAnalysisReportParams) GetHtml() string`
@@ -130,6 +156,11 @@ and a boolean to check if the value has been set.
 
 SetHtml sets Html field to given value.
 
+### HasHtml
+
+`func (o *PublishAnalysisReportParams) HasHtml() bool`
+
+HasHtml returns a boolean if a field has been set.
 
 ### GetMarkdown
 
