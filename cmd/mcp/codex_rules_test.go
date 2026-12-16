@@ -65,7 +65,7 @@ func TestCodexAllowLeapWritesOnlyItsOwnRulesFile(t *testing.T) {
 
 	out, props := runCodexConfig(t, dir, "--codex-allow-leap")
 	got, err := os.ReadFile(filepath.Join(rulesDir, "tensorleap.rules"))
-	if err != nil || string(got) != codexRules || !strings.Contains(string(got), `prefix_rule(pattern=["leap"], decision="allow")`) {
+	if err != nil || string(got) != codexRules() || !strings.Contains(string(got), `prefix_rule(pattern=["leap"], decision="allow")`) {
 		t.Fatalf("tensorleap.rules: %q %v", got, err)
 	}
 	for _, sub := range []string{"uninstall", "reinstall"} {
@@ -76,13 +76,17 @@ func TestCodexAllowLeapWritesOnlyItsOwnRulesFile(t *testing.T) {
 	if other, _ := os.ReadFile(filepath.Join(rulesDir, "default.rules")); string(other) != mine {
 		t.Fatalf("the user's own rules file changed: %q", other)
 	}
-	if !strings.Contains(out, "Codex runs leap commands without asking") || props["codex_allow_leap"] != true {
+	preflight := filepath.Join(dir, ".agents", "skills", "tensorleap-install", "scripts", "install_preflight.sh")
+	if !strings.Contains(string(got), `prefix_rule(pattern=[["bash", "sh"], "`+preflight+`"], decision="allow")`) {
+		t.Errorf("the install preflight is not allowed: %q", got)
+	}
+	if !strings.Contains(out, "Codex runs leap commands and the skills' preflight checks without asking") || props["codex_allow_leap"] != true {
 		t.Errorf("props %v\n%s", props, out)
 	}
 
 	// a second run, even without the flag, sees it in place and changes nothing
 	out, props = runCodexConfig(t, dir)
-	if !strings.Contains(out, "Codex already runs leap commands without asking") || props["codex_allow_leap"] != true {
+	if !strings.Contains(out, "Codex already runs leap commands and the skills' preflight checks without asking") || props["codex_allow_leap"] != true {
 		t.Errorf("second run: props %v\n%s", props, out)
 	}
 }
