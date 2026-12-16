@@ -362,7 +362,7 @@ func configureFile(out ui, a *assistant, entry serverEntry) {
 			out.detail("%s", wslVSCodeNote)
 		}
 		if key == "mcpServers" {
-			out.detail("VS Code asks once whether to trust the tensorleap server: choose Trust.")
+			out.detail("At your first prompt, the chat shows 'The MCP server tensorleap ... Start it now?'. Click it, then choose Trust: the Tensorleap tools start only after that.")
 		}
 		out.detail("Copilot Business/Enterprise: an organization admin must allow 'MCP servers in Copilot'.")
 		out.detail("%s", copilotModelNote)
