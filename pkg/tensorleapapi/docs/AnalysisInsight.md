@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **Index** | **float64** |  | 
 **Status** | [**AnalysisInsightStatus**](AnalysisInsightStatus.md) |  | 
 **Description** | Pointer to **string** |  | [optional] 
+**RunName** | Pointer to **string** |  | [optional] 
 **CreatedAt** | **time.Time** |  | 
 **UpdatedAt** | **time.Time** |  | 
 **InsightType** | [**InsightType**](InsightType.md) |  | 
@@ -124,6 +125,31 @@ SetDescription sets Description field to given value.
 `func (o *AnalysisInsight) HasDescription() bool`
 
 HasDescription returns a boolean if a field has been set.
+
+### GetRunName
+
+`func (o *AnalysisInsight) GetRunName() string`
+
+GetRunName returns the RunName field if non-nil, zero value otherwise.
+
+### GetRunNameOk
+
+`func (o *AnalysisInsight) GetRunNameOk() (*string, bool)`
+
+GetRunNameOk returns a tuple with the RunName field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetRunName
+
+`func (o *AnalysisInsight) SetRunName(v string)`
+
+SetRunName sets RunName field to given value.
+
+### HasRunName
+
+`func (o *AnalysisInsight) HasRunName() bool`
+
+HasRunName returns a boolean if a field has been set.
 
 ### GetCreatedAt
 
