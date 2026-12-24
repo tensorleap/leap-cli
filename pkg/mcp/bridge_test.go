@@ -29,6 +29,8 @@ type fakeTensorleap struct {
 	published map[string]any
 	// when set, the publish call is answered 400 with this body
 	publishRefusal string
+	// where the user's browser opens the UI, which a server that knows it starts the report's link with
+	browserAddress string
 }
 
 // a node-server stand-in: the MCP endpoint served by go-sdk's own stateless handler, plus the REST calls leap mcp makes
@@ -80,7 +82,11 @@ func (f *fakeTensorleap) start(t *testing.T) *httptest.Server {
 			}
 			f.published = map[string]any{}
 			_ = json.NewDecoder(r.Body).Decode(&f.published)
-			_, _ = fmt.Fprintf(w, `{"report":{"cid":"r1","title":%q},"replaced":true,"linkPath":"/project/p1/dashboard?report=r1"}`, f.published["title"])
+			link := ""
+			if f.browserAddress != "" {
+				link = f.browserAddress + "/project/p1/dashboard?report=r1"
+			}
+			_, _ = fmt.Fprintf(w, `{"report":{"cid":"r1","title":%q},"replaced":true,"linkPath":"/project/p1/dashboard?report=r1","link":%q}`, f.published["title"], link)
 		case "/api/v2/analysis-export/listTargets":
 			_, _ = w.Write([]byte(f.targets))
 		case "/api/v2/analysis-export/exportBundle":

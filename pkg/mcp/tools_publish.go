@@ -80,6 +80,9 @@ func (s *Server) publishReport(ctx context.Context, _ *sdk.CallToolRequest, in P
 			Title string `json:"title"`
 		} `json:"report"`
 		LinkPath string `json:"linkPath"`
+		// the address the user's browser opens the UI at, which is not the one leap calls when the
+		// server is on a remote machine; a server too old to know it sends only the path
+		Link string `json:"link"`
 	}
 	if err := s.client.Post(ctx, "analysis-reports/publish", req, &out); err != nil {
 		var apiErr *APIError
@@ -90,7 +93,11 @@ func (s *Server) publishReport(ctx context.Context, _ *sdk.CallToolRequest, in P
 		}
 		return nil, PublishResult{}, explain(err)
 	}
-	return nil, PublishResult{Link: s.client.UIBase() + out.LinkPath, ReportID: out.Report.Cid, Title: out.Report.Title}, nil
+	link := out.Link
+	if link == "" {
+		link = s.client.UIBase() + out.LinkPath
+	}
+	return nil, PublishResult{Link: link, ReportID: out.Report.Cid, Title: out.Report.Title}, nil
 }
 
 // plainText flattens one of report.json's marked-up texts into one line of text
