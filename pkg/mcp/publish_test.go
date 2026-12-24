@@ -57,6 +57,33 @@ func TestPublishSendsTheReportContentAndReturnsItsLink(t *testing.T) {
 	}
 }
 
+func TestPublishLinksToWhereTheUsersBrowserOpensTheUI(t *testing.T) {
+	dir := t.TempDir()
+	writeReportFiles(t, dir, map[string]string{
+		"manifest.json": `{"projectId":"p1","versionId":"v1","version":"model"}`,
+		"report.json":   `{"schemaVersion":1,"project":"mnist","version":"regenrate","summary":"s"}`,
+	})
+	f := &fakeTensorleap{}
+	ts := f.start(t)
+	s := &Server{client: NewClient(ts.URL+"/api/v2", "k")}
+	link := func() string {
+		_, res, err := s.publishReport(context.Background(), nil, PublishIn{Dir: dir})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Link
+	}
+	// leap calls the server at its own machine's address, which a browser on the user's laptop cannot open
+	f.browserAddress = "http://10.0.0.5:4589"
+	if got := link(); got != "http://10.0.0.5:4589/project/p1/dashboard?report=r1" {
+		t.Fatalf("the link must be the one the server made for the user's browser, got %q", got)
+	}
+	f.browserAddress = ""
+	if got := link(); got != ts.URL+"/project/p1/dashboard?report=r1" {
+		t.Fatalf("a server that sends no link gets the address leap calls it at, got %q", got)
+	}
+}
+
 func TestPublishRefusesWhatIsNotAFinishedReport(t *testing.T) {
 	f := &fakeTensorleap{}
 	ts := f.start(t)
