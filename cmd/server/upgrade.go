@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -24,7 +25,7 @@ func NewUpgradeCmd() *cobra.Command {
 				_ = os.Setenv("TL_USE_DEFAULT_OPTION", "true")
 			}
 
-			logCurrentServerVersion(cmd.Context(), "Current server version")
+			previousVersion := logCurrentServerVersion(cmd.Context(), "Current server version")
 
 			startProperties := map[string]interface{}{
 				"cli_version":    version.CliVersion,
@@ -44,10 +45,10 @@ func NewUpgradeCmd() *cobra.Command {
 					"error":       err.Error(),
 					"stage":       "init_data_dir",
 				}
-				analytics.SendEvent(analytics.EventServerUpgradeFailed, failProperties)
+				sendEvent(analytics.EventServerUpgradeFailed, failProperties)
 				return err
 			}
-			_, err = server.RunUpgradeCmd(cmd, flags)
+			_, err = runUpgrade(cmd, flags)
 			ensureNotes()
 			if err != nil {
 				// Track upgrade failed
@@ -57,11 +58,11 @@ func NewUpgradeCmd() *cobra.Command {
 					"error":       err.Error(),
 					"stage":       "run_upgrade_cmd",
 				}
-				analytics.SendEvent(analytics.EventServerUpgradeFailed, failProperties)
+				sendEvent(analytics.EventServerUpgradeFailed, failProperties)
 				return mapInstallationErr(err)
 			}
 
-			logCurrentServerVersion(cmd.Context(), "Installed server version")
+			newVersion := logCurrentServerVersion(cmd.Context(), "Installed server version")
 
 			successProperties := map[string]interface{}{
 				"cli_version":    version.CliVersion,
@@ -70,12 +71,19 @@ func NewUpgradeCmd() *cobra.Command {
 				"airgap_install": len(flags.AirGapInstallationFilePath) > 0,
 			}
 
-			analytics.SendEvent(analytics.EventServerUpgradeSuccess, successProperties)
+			sendEvent(analytics.EventServerUpgradeSuccess, successProperties)
 			if isInternetAvailable {
 				recommendCliUpgradeMessage()
 			}
 
-			return nil
+			actions := upgradeActions(cmd.Context(), previousVersion, newVersion)
+			if actions == "" {
+				return nil
+			}
+			return keepNextSteps(cmd, func() error {
+				_, err := fmt.Fprint(cmd.OutOrStdout(), "\n"+actions)
+				return err
+			})
 		},
 	}
 
