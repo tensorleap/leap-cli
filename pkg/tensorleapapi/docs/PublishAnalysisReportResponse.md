@@ -6,12 +6,13 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **Report** | [**AnalysisReport**](AnalysisReport.md) |  | 
 **LinkPath** | **string** |  | 
+**Link** | **string** |  | 
 
 ## Methods
 
 ### NewPublishAnalysisReportResponse
 
-`func NewPublishAnalysisReportResponse(report AnalysisReport, linkPath string, ) *PublishAnalysisReportResponse`
+`func NewPublishAnalysisReportResponse(report AnalysisReport, linkPath string, link string, ) *PublishAnalysisReportResponse`
 
 NewPublishAnalysisReportResponse instantiates a new PublishAnalysisReportResponse object
 This constructor will assign default values to properties that have it defined,
@@ -64,6 +65,26 @@ and a boolean to check if the value has been set.
 `func (o *PublishAnalysisReportResponse) SetLinkPath(v string)`
 
 SetLinkPath sets LinkPath field to given value.
+
+
+### GetLink
+
+`func (o *PublishAnalysisReportResponse) GetLink() string`
+
+GetLink returns the Link field if non-nil, zero value otherwise.
+
+### GetLinkOk
+
+`func (o *PublishAnalysisReportResponse) GetLinkOk() (*string, bool)`
+
+GetLinkOk returns a tuple with the Link field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetLink
+
+`func (o *PublishAnalysisReportResponse) SetLink(v string)`
+
+SetLink sets Link field to given value.
 
 
 
