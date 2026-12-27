@@ -73,6 +73,7 @@ var (
 	initDataDir      = initLocalDataDir
 	runInstall       = servercmd.RunInstallCmd
 	runReinstall     = servercmd.RunReinstallCmd
+	runUpgrade       = servercmd.RunUpgradeCmd
 	runUninstall     = servercmd.RunUninstallCmd
 	applyLicense     = handleLicenseAfterInstall
 	installedVersion = getServerVersionSafe
@@ -161,13 +162,14 @@ func getServerVersionSafe(ctx context.Context) string {
 // before/after an install or upgrade, and stashes it on the analytics package
 // so it is included in subsequent Mixpanel events. No-op when no installation
 // is found (e.g. fresh install).
-func logCurrentServerVersion(ctx context.Context, label string) {
+func logCurrentServerVersion(ctx context.Context, label string) string {
 	v := installedVersion(ctx)
 	if v == "" {
-		return
+		return ""
 	}
 	log.Infof("%s: %s", label, v)
 	analytics.ServerVersion = v
+	return v
 }
 
 // A token applied before the first account exists registers its owner as the admin, so it comes before "register"
