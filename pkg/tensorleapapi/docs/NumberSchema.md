@@ -8,6 +8,7 @@ Name | Type | Description | Notes
 **Description** | Pointer to **string** |  | [optional] 
 **Category** | [**SettingsCategory**](SettingsCategory.md) |  | 
 **Disabled** | Pointer to **bool** |  | [optional] 
+**Group** | Pointer to [**SettingsGroup**](SettingsGroup.md) |  | [optional] 
 **Type** | **string** |  | 
 **Def** | Pointer to **NullableFloat64** |  | [optional] 
 **Options** | Pointer to **[]float64** |  | [optional] 
@@ -132,6 +133,31 @@ SetDisabled sets Disabled field to given value.
 `func (o *NumberSchema) HasDisabled() bool`
 
 HasDisabled returns a boolean if a field has been set.
+
+### GetGroup
+
+`func (o *NumberSchema) GetGroup() SettingsGroup`
+
+GetGroup returns the Group field if non-nil, zero value otherwise.
+
+### GetGroupOk
+
+`func (o *NumberSchema) GetGroupOk() (*SettingsGroup, bool)`
+
+GetGroupOk returns a tuple with the Group field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetGroup
+
+`func (o *NumberSchema) SetGroup(v SettingsGroup)`
+
+SetGroup sets Group field to given value.
+
+### HasGroup
+
+`func (o *NumberSchema) HasGroup() bool`
+
+HasGroup returns a boolean if a field has been set.
 
 ### GetType
 
