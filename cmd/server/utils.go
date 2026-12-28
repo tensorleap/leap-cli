@@ -207,12 +207,15 @@ func installedServerContext(ctx context.Context) (context.Context, error) {
 func handleLicenseAfterInstall(cmd *cobra.Command, licenseFlag *auth.LicenseFlag) error {
 	if !licenseFlag.HasLicense() {
 		if isFirstInstall(cmd.Context()) {
+			if licenseFlag.SavedExpired {
+				log.Warn("The Tensorleap license saved on this machine has expired, so it was not applied.")
+			}
 			fmt.Fprint(cmd.OutOrStdout(), noLicenseHint)
 		}
 		return nil
 	}
-	// Another account's license is meant for a server nobody has set up yet; on a running one it would replace the license in use
-	if licenseFlag.SharedBy != "" && !isFirstInstall(cmd.Context()) {
+	// A saved license is meant for a server nobody has set up yet; on a running one it would replace the license in use
+	if licenseFlag.Saved && !isFirstInstall(cmd.Context()) {
 		return nil
 	}
 	licenseFlag.LogSharedSource()

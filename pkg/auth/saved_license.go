@@ -29,6 +29,8 @@ const maxSharedLicenseBytes = 16 << 10
 
 var ErrInvalidLicense = errors.New("this is not a Tensorleap license token; copy it again from the page you signed up on")
 
+var ErrSavedLicenseExpired = errors.New("the Tensorleap license saved on this machine has expired and can no longer be applied. Apply a new one with: leap auth license -t <token>")
+
 // LicenseEmail checks that a token can be saved and returns the email it was issued to
 func LicenseEmail(token string) (string, error) {
 	email := DecodeLicenseToken(strings.TrimSpace(token)).User.Email
@@ -93,7 +95,7 @@ func sharedLicense() (token, account string) {
 		candidate := strings.TrimSpace(string(content))
 		payload := DecodeLicenseToken(candidate)
 		// past its apply window the server refuses it, which would fail an install that works without a license
-		if payload.User.Email == "" || (payload.Exp != 0 && time.Now().Unix() >= payload.Exp) {
+		if payload.User.Email == "" || payload.applyWindowEnded() {
 			continue
 		}
 		token, account, newest = candidate, strings.TrimPrefix(filepath.Base(path), sharedLicensePrefix), st.ModTime()
@@ -102,15 +104,19 @@ func sharedLicense() (token, account string) {
 }
 
 // ResolveWithSaved falls back to a saved license when neither --license-token nor --license-file is given:
-// this account's own, else the newest one another account on this machine shared
+// this account's own unless it expired, else the newest one another account on this machine shared
 func (f *LicenseFlag) ResolveWithSaved() {
 	if f.HasLicense() {
 		return
 	}
-	if f.LicenseToken = viper.GetString(savedLicenseKey); f.LicenseToken != "" {
-		return
+	own := viper.GetString(savedLicenseKey)
+	f.SavedExpired = DecodeLicenseToken(own).applyWindowEnded()
+	if own != "" && !f.SavedExpired {
+		f.LicenseToken = own
+	} else {
+		f.LicenseToken, f.SharedBy = sharedLicense()
 	}
-	f.LicenseToken, f.SharedBy = sharedLicense()
+	f.Saved = f.LicenseToken != ""
 }
 
 // LogSharedSource says whose license is about to be applied, when another account shared it

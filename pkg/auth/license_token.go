@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"strings"
+	"time"
 )
 
 // freeLicenseType is the licenseType of a Free Tier signup's token
@@ -17,6 +18,10 @@ type LicenseTokenPayload struct {
 	} `json:"user"`
 	// Exp ends the window in which the token can be applied, not the license
 	Exp int64 `json:"exp"`
+}
+
+func (p LicenseTokenPayload) applyWindowEnded() bool {
+	return p.Exp != 0 && time.Now().Unix() >= p.Exp
 }
 
 // Unverified: only feeds hints and analytics, the server validates the signature.

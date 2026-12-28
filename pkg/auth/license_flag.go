@@ -13,7 +13,9 @@ type LicenseFlag struct {
 	FilePath     string
 	LicenseToken string
 	// SharedBy names the OS account whose shared license ResolveWithSaved picked; "" for any other source
-	SharedBy string
+	SharedBy     string
+	Saved        bool
+	SavedExpired bool
 }
 
 func NewLicenseFlag() *LicenseFlag {
@@ -46,6 +48,8 @@ func (f *LicenseFlag) PrepareLicenseToken() (string, error) {
 			return "", err
 		}
 		tokenContent = string(fileBytes)
+	} else if f.SavedExpired {
+		return "", ErrSavedLicenseExpired
 	} else {
 		return "", fmt.Errorf("license token or file path is required")
 	}
