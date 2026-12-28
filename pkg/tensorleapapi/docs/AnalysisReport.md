@@ -10,9 +10,6 @@ Name | Type | Description | Notes
 **InferenceArtifactId** | Pointer to **string** |  | [optional] 
 **Title** | **string** |  | 
 **Summary** | **string** |  | 
-**HtmlBlobPath** | **string** |  | 
-**MarkdownBlobPath** | Pointer to **string** |  | [optional] 
-**JsonBlobPath** | Pointer to **string** |  | [optional] 
 **CreatedBy** | **string** |  | 
 **CreatedAt** | **time.Time** |  | 
 **UpdatedAt** | **time.Time** |  | 
@@ -21,7 +18,7 @@ Name | Type | Description | Notes
 
 ### NewAnalysisReport
 
-`func NewAnalysisReport(cid string, projectId string, versionId string, title string, summary string, htmlBlobPath string, createdBy string, createdAt time.Time, updatedAt time.Time, ) *AnalysisReport`
+`func NewAnalysisReport(cid string, projectId string, versionId string, title string, summary string, createdBy string, createdAt time.Time, updatedAt time.Time, ) *AnalysisReport`
 
 NewAnalysisReport instantiates a new AnalysisReport object
 This constructor will assign default values to properties that have it defined,
@@ -160,76 +157,6 @@ and a boolean to check if the value has been set.
 
 SetSummary sets Summary field to given value.
 
-
-### GetHtmlBlobPath
-
-`func (o *AnalysisReport) GetHtmlBlobPath() string`
-
-GetHtmlBlobPath returns the HtmlBlobPath field if non-nil, zero value otherwise.
-
-### GetHtmlBlobPathOk
-
-`func (o *AnalysisReport) GetHtmlBlobPathOk() (*string, bool)`
-
-GetHtmlBlobPathOk returns a tuple with the HtmlBlobPath field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetHtmlBlobPath
-
-`func (o *AnalysisReport) SetHtmlBlobPath(v string)`
-
-SetHtmlBlobPath sets HtmlBlobPath field to given value.
-
-
-### GetMarkdownBlobPath
-
-`func (o *AnalysisReport) GetMarkdownBlobPath() string`
-
-GetMarkdownBlobPath returns the MarkdownBlobPath field if non-nil, zero value otherwise.
-
-### GetMarkdownBlobPathOk
-
-`func (o *AnalysisReport) GetMarkdownBlobPathOk() (*string, bool)`
-
-GetMarkdownBlobPathOk returns a tuple with the MarkdownBlobPath field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetMarkdownBlobPath
-
-`func (o *AnalysisReport) SetMarkdownBlobPath(v string)`
-
-SetMarkdownBlobPath sets MarkdownBlobPath field to given value.
-
-### HasMarkdownBlobPath
-
-`func (o *AnalysisReport) HasMarkdownBlobPath() bool`
-
-HasMarkdownBlobPath returns a boolean if a field has been set.
-
-### GetJsonBlobPath
-
-`func (o *AnalysisReport) GetJsonBlobPath() string`
-
-GetJsonBlobPath returns the JsonBlobPath field if non-nil, zero value otherwise.
-
-### GetJsonBlobPathOk
-
-`func (o *AnalysisReport) GetJsonBlobPathOk() (*string, bool)`
-
-GetJsonBlobPathOk returns a tuple with the JsonBlobPath field if it's non-nil, zero value otherwise
-and a boolean to check if the value has been set.
-
-### SetJsonBlobPath
-
-`func (o *AnalysisReport) SetJsonBlobPath(v string)`
-
-SetJsonBlobPath sets JsonBlobPath field to given value.
-
-### HasJsonBlobPath
-
-`func (o *AnalysisReport) HasJsonBlobPath() bool`
-
-HasJsonBlobPath returns a boolean if a field has been set.
 
 ### GetCreatedBy
 
