@@ -2,6 +2,8 @@ package server
 
 import (
 	"encoding/base64"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/tensorleap/helm-charts/pkg/local"
 	"github.com/tensorleap/leap-cli/pkg/config"
 	"github.com/tensorleap/leap-cli/pkg/hint"
+	"github.com/tensorleap/leap-cli/pkg/log"
 )
 
 func TestInstallKeepsItsClosingLinesForAnAssistantThatMissedThem(t *testing.T) {
@@ -39,5 +42,41 @@ func TestInstallKeepsItsClosingLinesForAnAssistantThatMissedThem(t *testing.T) {
 		if !strings.Contains(string(got), want) {
 			t.Errorf("%s misses %q:\n%s", nextStepsFile, want, got)
 		}
+	}
+}
+
+func keepLine(t *testing.T, dataDir, line string) (warnings string) {
+	t.Helper()
+	t.Setenv(local.DATA_DIR_ENV_NAME, dataDir)
+	var logged strings.Builder
+	defer log.CopyMessagesTo(&logged)()
+	cmd := &cobra.Command{}
+	cmd.SetOut(io.Discard)
+	err := keepNextSteps(cmd, func() error {
+		_, err := fmt.Fprint(cmd.OutOrStdout(), line)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return logged.String()
+}
+
+func TestNextStepsReplaceAFileThisUserMayNotWrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), nextStepsFile)
+	if err := os.WriteFile(path, []byte("installed without a license\n"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	warnings := keepLine(t, filepath.Dir(path), "No upgrade action is recorded\n")
+	if got, _ := os.ReadFile(path); string(got) != "No upgrade action is recorded\n" || warnings != "" {
+		t.Fatalf("saved %q, warnings %q", got, warnings)
+	}
+}
+
+func TestNextStepsSayWhenTheyCannotBeSaved(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "missing")
+	want := "Could not update " + filepath.Join(dataDir, nextStepsFile)
+	if got := keepLine(t, dataDir, "No upgrade action is recorded\n"); !strings.Contains(got, want) {
+		t.Fatalf("want a warning with %q, got %q", want, got)
 	}
 }

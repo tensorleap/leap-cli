@@ -2,7 +2,9 @@ package server
 
 import (
 	"bytes"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -23,12 +25,18 @@ func keepNextSteps(cmd *cobra.Command, steps func() error) error {
 	cmd.SetOut(out)
 
 	path := filepath.Join(local.GetServerDataDir(), nextStepsFile)
-	if next.Len() == 0 {
-		_ = os.Remove(path)
-		return err
-	}
-	if werr := os.WriteFile(path, next.Bytes(), 0o644); werr != nil {
-		log.VerboseLogger.Warnf("Could not save %s: %v", nextStepsFile, werr)
+	if serr := saveNextSteps(path, next.Bytes()); serr != nil {
+		log.Warnf("Could not update %s, it may still hold the text of an earlier install or upgrade: %v", path, serr)
 	}
 	return err
+}
+
+func saveNextSteps(path string, text []byte) error {
+	if len(text) > 0 {
+		return local.WriteFileAtomic(path, text, 0o664)
+	}
+	if err := os.Remove(path); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }

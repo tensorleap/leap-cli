@@ -10,6 +10,7 @@ import (
 )
 
 func TestInstallNotesAreCreatedOwnedByTheUserAndNeverOverwritten(t *testing.T) {
+	defer syscall.Umask(syscall.Umask(0o022))
 	path := filepath.Join(t.TempDir(), installNotesFile)
 	if err := createOwnedFile(path, os.Getuid()); err != nil {
 		t.Fatal(err)
@@ -18,8 +19,8 @@ func TestInstallNotesAreCreatedOwnedByTheUserAndNeverOverwritten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm()&0o600 != 0o600 {
-		t.Fatalf("the owner must read and write it, mode %v", info.Mode())
+	if info.Mode().Perm() != 0o664 {
+		t.Fatalf("the owner and the shared group must read and write it, mode %v", info.Mode())
 	}
 	if st, ok := info.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Getuid() {
 		t.Fatalf("owned by uid %d, want %d", st.Uid, os.Getuid())
