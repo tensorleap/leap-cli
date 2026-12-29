@@ -3,6 +3,7 @@ package model
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
@@ -88,4 +89,34 @@ func TestValidateOnnxModel_UnreadableArchives(t *testing.T) {
 	corrupt := filepath.Join(t.TempDir(), "corrupt.tar.gz")
 	assert.NoError(t, os.WriteFile(corrupt, []byte("\x1f\x8bnot gzip"), 0o644))
 	assert.ErrorContains(t, ValidateOnnxModel("", corrupt), "failed to read the model archive")
+
+	whole, err := os.ReadFile(writeArchive(t, "whole.tar", false, "model.onnx.data", "model.onnx"))
+	assert.NoError(t, err)
+	truncated := filepath.Join(t.TempDir(), "truncated.tar")
+	// one member is a 512-byte header and a 512-byte body: cut inside the .onnx header
+	assert.NoError(t, os.WriteFile(truncated, whole[:1024+100], 0o644))
+	assert.ErrorContains(t, ValidateOnnxModel("", truncated), "failed to read the model archive")
+}
+
+func TestAskUserForModelPath_OffersAndAcceptsOnlyOnnx(t *testing.T) {
+	prev := selectFile
+	t.Cleanup(func() { selectFile = prev })
+
+	for _, tc := range []struct {
+		picked string
+		ok     bool
+	}{{"./model.onnx", true}, {"./models/model.h5", false}} {
+		selectFile = func(allowedExt []string, _ string, _ []string, _ string) (string, error) {
+			assert.Equal(t, []string{".onnx"}, allowedExt)
+			return tc.picked, nil
+		}
+		got, err := AskUserForModelPath(context.Background())
+		if tc.ok {
+			assert.NoError(t, err)
+			assert.Equal(t, tc.picked, got)
+		} else {
+			assert.ErrorContains(t, err, onlyOnnxModelsMessage)
+			assert.Empty(t, got)
+		}
+	}
 }

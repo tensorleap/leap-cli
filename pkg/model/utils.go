@@ -70,7 +70,7 @@ func ValidateOnnxModel(modelType, modelPath string) error {
 		return err
 	}
 	if !isOnnx {
-		return fmt.Errorf("%s is not an ONNX model (a .onnx file, or a .tar/.tar.gz holding one). %s", modelPath, onlyOnnxModelsMessage)
+		return fmt.Errorf("%s is not an ONNX model (a .onnx file, or a .tar/.tar.gz/.tgz holding one). %s", modelPath, onlyOnnxModelsMessage)
 	}
 	return nil
 }
@@ -331,12 +331,23 @@ func pickAmbiguousVersion(
 	return &infos[idx], nil
 }
 
+// selectFile is local.SelectFile; tests replace it to pick a file without a terminal
+var selectFile = local.SelectFile
+
 // AskUserForModelPath opens the model file picker on the working directory, with the model of the last
 // successful push from it highlighted first (when that file still exists)
 func AskUserForModelPath(ctx context.Context) (modelPath string, err error) {
 	allowedExt := []string{".onnx"}
 	ignoredDirs := []string{".venv"}
-	return local.SelectFile(allowedExt, "Select model file", ignoredDirs, workspace.LastPushedModelPath("."))
+	modelPath, err = selectFile(allowedExt, "Select model file", ignoredDirs, workspace.LastPushedModelPath("."))
+	if err != nil {
+		return "", err
+	}
+	// the picker also accepts a typed path, whatever its extension
+	if err := ValidateOnnxModel("", modelPath); err != nil {
+		return "", err
+	}
+	return modelPath, nil
 }
 
 func FormatVersionDisplayName(version *tensorleapapi.SlimVersion, status VersionStatus, maxLengthOfVersionName int) string {

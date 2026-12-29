@@ -69,6 +69,16 @@ func TestValidatePushInputs(t *testing.T) {
 	}
 }
 
+func TestNewModelIsPushedAsOnnx(t *testing.T) {
+	s := &pushState{inputs: &pushInputs{modelPath: "m.onnx", modelVersionName: "v"}, properties: map[string]interface{}{}}
+	if err := s.collectModelTypeAndName(); err != nil {
+		t.Fatal(err)
+	}
+	if s.inputs.modelType != "ONNX" {
+		t.Fatalf("modelType = %q, want ONNX", s.inputs.modelType)
+	}
+}
+
 func TestWantsNewVersion(t *testing.T) {
 	cases := []struct {
 		name string
