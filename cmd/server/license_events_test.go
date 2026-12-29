@@ -194,19 +194,43 @@ func TestInstallUsesALicenseAnotherAccountShared(t *testing.T) {
 	}
 }
 
-func TestASharedLicenseIsNotAppliedToAServerAlreadySetUp(t *testing.T) {
+func TestASavedLicenseIsNotAppliedToAServerAlreadySetUp(t *testing.T) {
 	old := isFirstInstall
 	t.Cleanup(func() { isFirstInstall = old })
 	isFirstInstall = func(context.Context) bool { return false }
-	var out strings.Builder
-	cmd := &cobra.Command{}
-	cmd.SetOut(&out)
-	// returning before any request is the proof: the test has no server to apply a license to
-	if err := handleLicenseAfterInstall(cmd, &auth.LicenseFlag{LicenseToken: "token", SharedBy: "alice"}); err != nil {
-		t.Fatal(err)
+	for name, save := range map[string]func(string) error{"own": auth.SaveLicense, "shared": auth.ShareLicense} {
+		t.Run(name, func(t *testing.T) {
+			viper.Reset()
+			t.Cleanup(viper.Reset)
+			isolateSharedLicenses(t)
+			t.Setenv(local.DATA_DIR_ENV_NAME, t.TempDir())
+			if err := config.InitConfig(filepath.Join(t.TempDir(), "config.yaml")); err != nil {
+				t.Fatal(err)
+			}
+			if err := save(licenseToken(`{"user":{"email":"a@b.c"}}`)); err != nil {
+				t.Fatal(err)
+			}
+			flag := auth.NewLicenseFlag()
+			flag.ResolveWithSaved()
+			if !flag.HasLicense() {
+				t.Fatal("the saved license was not found")
+			}
+			var out strings.Builder
+			cmd := &cobra.Command{}
+			cmd.SetOut(&out)
+			// returning before any request is the proof: the test has no server to apply a license to
+			if err := handleLicenseAfterInstall(cmd, flag); err != nil {
+				t.Fatal(err)
+			}
+			// the server already runs a license or reports none itself (whoami, push, UI), so advice here would only mislead
+			if got := out.String(); got != "" {
+				t.Fatalf("a server already set up should hear nothing about the saved license, got:\n%q", got)
+			}
+		})
 	}
-	// the server already runs a license or reports none itself (whoami, push, UI), so advice here would only mislead
-	if got := out.String(); got != "" {
-		t.Fatalf("a server already set up should hear nothing about the shared license, got:\n%q", got)
-	}
+}
+
+func licenseToken(payload string) string {
+	enc := base64.RawURLEncoding.EncodeToString
+	return enc([]byte(`{"alg":"RS256"}`)) + "." + enc([]byte(payload)) + ".sig"
 }

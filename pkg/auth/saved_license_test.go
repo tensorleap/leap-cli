@@ -170,6 +170,28 @@ func TestSharedLicensesThatCannotBeAppliedAreIgnored(t *testing.T) {
 	}
 }
 
+func TestAnExpiredSavedLicenseIsSkipped(t *testing.T) {
+	initTestConfig(t)
+	if err := SaveLicense(testToken(fmt.Sprintf(`{"exp":%d,"user":{"email":"old@b.c"}}`, time.Now().Add(-time.Minute).Unix()))); err != nil {
+		t.Fatal(err)
+	}
+	f := NewLicenseFlag()
+	f.ResolveWithSaved()
+	if _, err := f.PrepareLicenseToken(); f.HasLicense() || err != ErrSavedLicenseExpired {
+		t.Fatalf("an expired license should be skipped and named as expired, got %+v %v", f, err)
+	}
+
+	fresh := testToken(`{"user":{"email":"a@b.c"}}`)
+	if err := ShareLicense(fresh); err != nil {
+		t.Fatal(err)
+	}
+	f = NewLicenseFlag()
+	f.ResolveWithSaved()
+	if f.LicenseToken != fresh {
+		t.Fatalf("a shared license that can be applied should replace the expired one, got %+v", f)
+	}
+}
+
 func TestSharingReplacesALinkPlantedAtItsPath(t *testing.T) {
 	initTestConfig(t)
 	victim := filepath.Join(t.TempDir(), "victim")
