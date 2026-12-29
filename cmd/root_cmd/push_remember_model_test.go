@@ -19,12 +19,12 @@ func TestPushRemembersTheModelOnlyWhenThePushFinished(t *testing.T) {
 		wantErr bool
 		want    string
 	}{
-		{name: "push finished", want: "model/resnet_ls.h5"},
-		{name: "push failed", jobErr: errors.New("parsing model failed"), wantErr: true, want: "model/resnet.h5"},
+		{name: "push finished", want: "model/resnet_ls.onnx"},
+		{name: "push failed", jobErr: errors.New("parsing model failed"), wantErr: true, want: "model/resnet.onnx"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Chdir(t.TempDir())
-			for _, f := range []string{"model/resnet.h5", "model/resnet_ls.h5"} {
+			for _, f := range []string{"model/resnet.onnx", "model/resnet_ls.onnx"} {
 				if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -32,8 +32,8 @@ func TestPushRemembersTheModelOnlyWhenThePushFinished(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			// an earlier push of resnet.h5 finished
-			if err := workspace.SaveLastPushedModelPath(".", "model/resnet.h5"); err != nil {
+			// an earlier push of resnet.onnx finished
+			if err := workspace.SaveLastPushedModelPath(".", "model/resnet.onnx"); err != nil {
 				t.Fatal(err)
 			}
 
@@ -42,7 +42,7 @@ func TestPushRemembersTheModelOnlyWhenThePushFinished(t *testing.T) {
 			t.Cleanup(func() { waitForPushJob = prev })
 
 			s := &pushState{ctx: context.Background(), project: &tensorleapapi.Project{},
-				inputs: &pushInputs{modelPath: "./model/resnet_ls.h5"}}
+				inputs: &pushInputs{modelPath: "./model/resnet_ls.onnx"}}
 			if err := s.waitForModelPush("v1", "j1"); (err != nil) != c.wantErr {
 				t.Fatalf("waitForModelPush error = %v, wantErr %v", err, c.wantErr)
 			}

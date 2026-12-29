@@ -33,23 +33,28 @@ func TestValidatePushInputs(t *testing.T) {
 		{"project name padded", pushInputs{projectName: "  My Project  "}, interactive, false},
 		{"project name blank", pushInputs{projectName: "   "}, interactive, true},
 
+		// Only ONNX models can be pushed; anything else stops here, before login and upload.
+		{"onnx type and model", pushInputs{modelType: "ONNX", modelPath: "m.onnx"}, interactive, false},
+		{"h5 model", pushInputs{modelPath: "m.h5"}, interactive, true},
+		{"h5 type", pushInputs{modelType: "H5_TF2"}, interactive, true},
+
 		// Everything a push needs is collected before the job is created, while
 		// the user is still watching — so --no-wait prompts like any other push.
 		{"no-wait eval, prompt for everything", pushInputs{noWait: true, runEval: true}, interactive, false},
-		{"no-wait eval, prompt for batch only", pushInputs{noWait: true, runEval: true, modelPath: "m.h5"}, interactive, false},
+		{"no-wait eval, prompt for batch only", pushInputs{noWait: true, runEval: true, modelPath: "m.onnx"}, interactive, false},
 		{"no-wait eval, prompt for model only", pushInputs{noWait: true, runEval: true, batch: "8"}, interactive, false},
 
 		// Headless there is nobody to answer, so the same inputs must be explicit.
-		{"headless no-wait eval, fully specified", pushInputs{noWait: true, runEval: true, batch: "8", modelPath: "m.h5"}, headless, false},
+		{"headless no-wait eval, fully specified", pushInputs{noWait: true, runEval: true, batch: "8", modelPath: "m.onnx"}, headless, false},
 		{"headless no-wait eval, overwrite instead of model", pushInputs{noWait: true, runEval: true, batch: "latest", overwriteVersionRef: "v1"}, headless, false},
-		{"headless no-wait eval, no batch", pushInputs{noWait: true, runEval: true, modelPath: "m.h5"}, headless, true},
+		{"headless no-wait eval, no batch", pushInputs{noWait: true, runEval: true, modelPath: "m.onnx"}, headless, true},
 		{"headless no-wait eval, no model or overwrite", pushInputs{noWait: true, runEval: true, batch: "8"}, headless, true},
 
 		// -u implies --eval, so this is a --no-wait chain request for an
 		// update-evaluate. Not chainable server-side, so no prompt would help:
 		// rejected whether or not there is a terminal.
-		{"no-wait with update", pushInputs{noWait: true, batch: "8", modelPath: "m.h5", updateParts: []string{"viz"}}, interactive, true},
-		{"headless no-wait with update", pushInputs{noWait: true, batch: "8", modelPath: "m.h5", updateParts: []string{"viz"}}, headless, true},
+		{"no-wait with update", pushInputs{noWait: true, batch: "8", modelPath: "m.onnx", updateParts: []string{"viz"}}, interactive, true},
+		{"headless no-wait with update", pushInputs{noWait: true, batch: "8", modelPath: "m.onnx", updateParts: []string{"viz"}}, headless, true},
 
 		// --no-wait on its own still needs nothing extra.
 		{"no-wait without eval", pushInputs{noWait: true}, interactive, false},
@@ -71,9 +76,9 @@ func TestWantsNewVersion(t *testing.T) {
 		want bool
 	}{
 		{"name only", pushInputs{modelVersionName: "v"}, true},
-		{"name and model path", pushInputs{modelVersionName: "v", modelPath: "m.h5"}, true},
+		{"name and model path", pushInputs{modelVersionName: "v", modelPath: "m.onnx"}, true},
 		{"name but overwrite wins", pushInputs{modelVersionName: "v", overwriteVersionRef: "v1"}, false},
-		{"no name", pushInputs{modelPath: "m.h5"}, false},
+		{"no name", pushInputs{modelPath: "m.onnx"}, false},
 		{"nothing", pushInputs{}, false},
 	}
 	for _, c := range cases {

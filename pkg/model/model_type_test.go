@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/tensorleap/leap-cli/pkg/tensorleapapi"
 )
 
 func writeArchive(t *testing.T, name string, gz bool, members ...string) string {
@@ -38,52 +37,55 @@ func writeArchive(t *testing.T, name string, gz bool, members ...string) string 
 	return p
 }
 
-var (
-	onnxType = string(tensorleapapi.IMPORTMODELTYPE_ONNX)
-	pbType   = string(tensorleapapi.IMPORTMODELTYPE_PB_TF2)
-)
-
-func TestDetectModelType_PlainExtensions(t *testing.T) {
-	assert.Equal(t, onnxType, DetectModelType("m/model.ONNX"))
-	assert.Equal(t, string(tensorleapapi.IMPORTMODELTYPE_H5_TF2), DetectModelType("model.h5"))
-	assert.Equal(t, string(tensorleapapi.IMPORTMODELTYPE_JSON_TF2), DetectModelType("model.json"))
-	assert.Equal(t, "", DetectModelType("model.pt2"))
+func TestValidateOnnxModel_Type(t *testing.T) {
+	for _, modelType := range []string{"", "ONNX", "onnx"} {
+		assert.NoError(t, ValidateOnnxModel(modelType, "model.onnx"), modelType)
+		assert.NoError(t, ValidateOnnxModel(modelType, ""), modelType)
+	}
+	for _, modelType := range []string{"H5_TF2", "JSON_TF2", "PB_TF2", "other"} {
+		assert.ErrorContains(t, ValidateOnnxModel(modelType, "model.onnx"), onlyOnnxModelsMessage, modelType)
+		assert.ErrorContains(t, ValidateOnnxModel(modelType, ""), onlyOnnxModelsMessage, modelType)
+	}
 }
 
-func TestDetectModelType_OnnxArchives(t *testing.T) {
+func TestValidateOnnxModel_PlainFiles(t *testing.T) {
+	assert.NoError(t, ValidateOnnxModel("", "m/model.ONNX"))
+	for _, p := range []string{"model.h5", "model.H5", "model.keras", "model.json", "model.pb", "model.pt2", "model"} {
+		assert.ErrorContains(t, ValidateOnnxModel("", p), onlyOnnxModelsMessage, p)
+		// naming the type doesn't make the file an ONNX model
+		assert.ErrorContains(t, ValidateOnnxModel("ONNX", p), onlyOnnxModelsMessage, p)
+	}
+}
+
+func TestValidateOnnxModel_OnnxArchives(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		gz   bool
 	}{{"model.tar", false}, {"model.tar.gz", true}, {"model.tgz", true}} {
 		p := writeArchive(t, tc.name, tc.gz, "._model.onnx", "model.onnx", "model.onnx.data")
-		assert.Equal(t, onnxType, DetectModelType(p), tc.name)
+		assert.NoError(t, ValidateOnnxModel("", p), tc.name)
 	}
 }
 
-func TestDetectModelType_OnnxInSubdirAfterData(t *testing.T) {
+func TestValidateOnnxModel_OnnxInSubdirAfterData(t *testing.T) {
 	p := writeArchive(t, "model.tar.gz", true, "big/model.onnx.data", "big/model.onnx")
-	assert.Equal(t, onnxType, DetectModelType(p))
+	assert.NoError(t, ValidateOnnxModel("", p))
 }
 
-func TestDetectModelType_SavedModelArchive(t *testing.T) {
-	p := writeArchive(t, "model.tar.gz", true, "export/saved_model.pb", "export/variables/variables.index")
-	assert.Equal(t, pbType, DetectModelType(p))
+func TestValidateOnnxModel_ArchivesWithoutOnnx(t *testing.T) {
+	for _, p := range []string{
+		writeArchive(t, "saved.tar.gz", true, "export/saved_model.pb", "export/variables/variables.index"),
+		writeArchive(t, "x.tar", false, "readme.txt"),
+		writeArchive(t, "mac.tar", false, "._model.onnx"),
+	} {
+		assert.ErrorContains(t, ValidateOnnxModel("", p), onlyOnnxModelsMessage, p)
+	}
 }
 
-func TestDetectModelType_UnrecognisedArchives(t *testing.T) {
-	// .tar.gz keeps its historical SavedModel meaning; a plain .tar is left to the prompt
-	assert.Equal(t, pbType, DetectModelType(writeArchive(t, "x.tar.gz", true, "readme.txt")))
-	assert.Equal(t, "", DetectModelType(writeArchive(t, "x.tar", false, "readme.txt")))
-	assert.Equal(t, pbType, DetectModelType(filepath.Join(t.TempDir(), "missing.tar.gz")))
-}
+func TestValidateOnnxModel_UnreadableArchives(t *testing.T) {
+	assert.ErrorIs(t, ValidateOnnxModel("", filepath.Join(t.TempDir(), "missing.tar.gz")), os.ErrNotExist)
 
-func TestSelectModelType_ExplicitTypeWins(t *testing.T) {
-	p := writeArchive(t, "model.tar", false, "model.onnx")
-	mt := pbType
-	assert.NoError(t, SelectModelType(&mt, p))
-	assert.Equal(t, pbType, mt)
-
-	mt = ""
-	assert.NoError(t, SelectModelType(&mt, p))
-	assert.Equal(t, onnxType, mt)
+	corrupt := filepath.Join(t.TempDir(), "corrupt.tar.gz")
+	assert.NoError(t, os.WriteFile(corrupt, []byte("\x1f\x8bnot gzip"), 0o644))
+	assert.ErrorContains(t, ValidateOnnxModel("", corrupt), "failed to read the model archive")
 }

@@ -23,7 +23,7 @@ leap projects push <modelPath> [flags]
       --no-wait               Do not wait for push to complete
       --secretId string       Secret id
       --transform-input       Transpose the input data to channel-last format
-      --type string           Type is the type of the model file [JSON_TF2 / ONNX / PB_TF2 / H5_TF2]
+      --type string           Type is the type of the model file [ONNX]
 ```
 
 ### Options inherited from parent commands

@@ -20,15 +20,9 @@ import (
 	"github.com/tensorleap/leap-cli/pkg/log"
 	"github.com/tensorleap/leap-cli/pkg/tensorleapapi"
 	"github.com/tensorleap/leap-cli/pkg/workspace"
-	"k8s.io/utils/strings/slices"
 )
 
-var MODEL_TYPES = []string{
-	string(tensorleapapi.IMPORTMODELTYPE_JSON_TF2),
-	string(tensorleapapi.IMPORTMODELTYPE_ONNX),
-	string(tensorleapapi.IMPORTMODELTYPE_PB_TF2),
-	string(tensorleapapi.IMPORTMODELTYPE_H5_TF2),
-}
+const onlyOnnxModelsMessage = "Only ONNX models are supported. Export your model to ONNX and push again."
 
 func GetDefaultMessageFromModelPath(filePath string) string {
 	fileName := filepath.Base(filePath)
@@ -62,56 +56,41 @@ func InitMessage(msg *string, defaultMsg string) error {
 	return nil
 }
 
-// SelectModelType resolves the model type: an explicit, valid --type wins; otherwise it is
-// detected from the file (a tar archive is inspected: one holding a .onnx is an ONNX model with
-// external weight data, one holding saved_model.pb is a TF SavedModel); otherwise the user is asked.
-func SelectModelType(modelType *string, modelPath string) error {
-	if len(*modelType) > 0 {
-		if slices.Contains(MODEL_TYPES, *modelType) {
-			return nil
-		}
-		log.Warn(fmt.Sprintf("Model type %s not supported. Supported types are: %s", *modelType, MODEL_TYPES))
+// ValidateOnnxModel rejects anything but an ONNX model: a .onnx file, or a tar archive holding one
+// with its external weight data. Either argument may be empty when it wasn't given.
+func ValidateOnnxModel(modelType, modelPath string) error {
+	if modelType != "" && !strings.EqualFold(modelType, string(tensorleapapi.IMPORTMODELTYPE_ONNX)) {
+		return fmt.Errorf("model type %s is not supported. %s", modelType, onlyOnnxModelsMessage)
 	}
-
-	if detected := DetectModelType(modelPath); detected != "" {
-		*modelType = detected
+	if modelPath == "" {
 		return nil
 	}
-
-	modelTypePrompt := &survey.Select{
-		Message: "Select model type?",
-		Options: MODEL_TYPES,
+	isOnnx, err := isOnnxModel(modelPath)
+	if err != nil {
+		return err
 	}
-	return survey.AskOne(modelTypePrompt, modelType)
+	if !isOnnx {
+		return fmt.Errorf("%s is not an ONNX model (a .onnx file, or a .tar/.tar.gz holding one). %s", modelPath, onlyOnnxModelsMessage)
+	}
+	return nil
 }
 
-// DetectModelType returns the model type implied by the file, or "" when it cannot tell.
-func DetectModelType(modelPath string) string {
+func isOnnxModel(modelPath string) (bool, error) {
 	lower := strings.ToLower(modelPath)
 	switch {
-	case strings.HasSuffix(lower, ".json"):
-		return string(tensorleapapi.IMPORTMODELTYPE_JSON_TF2)
-	case strings.HasSuffix(lower, ".h5"):
-		return string(tensorleapapi.IMPORTMODELTYPE_H5_TF2)
 	case strings.HasSuffix(lower, ".onnx"):
-		return string(tensorleapapi.IMPORTMODELTYPE_ONNX)
+		return true, nil
 	case strings.HasSuffix(lower, ".tar"), strings.HasSuffix(lower, ".tar.gz"), strings.HasSuffix(lower, ".tgz"):
-		return detectArchiveModelType(modelPath)
+		return archiveHoldsOnnx(modelPath)
 	}
-	return ""
+	return false, nil
 }
 
-// detectArchiveModelType scans the archive's member names (stopping at the first decisive one).
-// An unreadable archive keeps the historical .tar.gz meaning (TF SavedModel); a plain .tar
-// with nothing recognisable returns "" so the user is asked.
-func detectArchiveModelType(modelPath string) string {
-	fallback := ""
-	if !strings.HasSuffix(strings.ToLower(modelPath), ".tar") {
-		fallback = string(tensorleapapi.IMPORTMODELTYPE_PB_TF2)
-	}
+// archiveHoldsOnnx scans the archive's member names, stopping at the first .onnx.
+func archiveHoldsOnnx(modelPath string) (bool, error) {
 	f, err := os.Open(modelPath)
 	if err != nil {
-		return fallback
+		return false, fmt.Errorf("failed to open the model archive: %w", err)
 	}
 	defer func() { _ = f.Close() }()
 
@@ -120,7 +99,7 @@ func detectArchiveModelType(modelPath string) string {
 	if magic, err := br.Peek(2); err == nil && magic[0] == 0x1f && magic[1] == 0x8b {
 		gz, err := gzip.NewReader(br)
 		if err != nil {
-			return fallback
+			return false, fmt.Errorf("failed to read the model archive %s: %w", modelPath, err)
 		}
 		defer func() { _ = gz.Close() }()
 		r = gz
@@ -128,18 +107,18 @@ func detectArchiveModelType(modelPath string) string {
 	tr := tar.NewReader(r)
 	for {
 		hdr, err := tr.Next()
+		if err == io.EOF {
+			return false, nil
+		}
 		if err != nil {
-			return fallback
+			return false, fmt.Errorf("failed to read the model archive %s: %w", modelPath, err)
 		}
 		base := path.Base(hdr.Name)
-		if strings.HasPrefix(base, "._") || base == ".DS_Store" {
+		if strings.HasPrefix(base, "._") {
 			continue // macOS tar metadata
 		}
-		switch {
-		case strings.HasSuffix(strings.ToLower(base), ".onnx"):
-			return string(tensorleapapi.IMPORTMODELTYPE_ONNX)
-		case base == "saved_model.pb" || base == "saved_model.pbtxt":
-			return string(tensorleapapi.IMPORTMODELTYPE_PB_TF2)
+		if strings.HasSuffix(strings.ToLower(base), ".onnx") {
+			return true, nil
 		}
 	}
 }
@@ -355,7 +334,7 @@ func pickAmbiguousVersion(
 // AskUserForModelPath opens the model file picker on the working directory, with the model of the last
 // successful push from it highlighted first (when that file still exists)
 func AskUserForModelPath(ctx context.Context) (modelPath string, err error) {
-	allowedExt := []string{".h5", ".onnx"}
+	allowedExt := []string{".onnx"}
 	ignoredDirs := []string{".venv"}
 	return local.SelectFile(allowedExt, "Select model file", ignoredDirs, workspace.LastPushedModelPath("."))
 }

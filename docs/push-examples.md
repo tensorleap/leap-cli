@@ -7,7 +7,7 @@ work (back-compat); these are the shorter / nicer paths.
 
 ```bash
 leap push                       # interactive: asks name, then model file
-leap push -n my-model -m model.h5  # non-interactive
+leap push -n my-model -m model.onnx  # non-interactive
 leap push -e                    # push, then evaluate
 leap push -e --batch 32         # eval with a specific batch size
 ```
