@@ -11,6 +11,7 @@ Name | Type | Description | Notes
 **GatewayUrl** | **string** |  | 
 **ProxyUrl** | **string** |  | 
 **LicenseMetadata** | Pointer to [**LicenseMetadata**](LicenseMetadata.md) |  | [optional] 
+**NoActiveLicense** | Pointer to **bool** |  | [optional] 
 **LocalBucketPath** | Pointer to **string** |  | [optional] 
 **InstalledServerVersion** | Pointer to **string** |  | [optional] 
 **SkillsLevel** | Pointer to **float64** |  | [optional] 
@@ -178,6 +179,31 @@ SetLicenseMetadata sets LicenseMetadata field to given value.
 `func (o *GetEnvironmentInfoResponse) HasLicenseMetadata() bool`
 
 HasLicenseMetadata returns a boolean if a field has been set.
+
+### GetNoActiveLicense
+
+`func (o *GetEnvironmentInfoResponse) GetNoActiveLicense() bool`
+
+GetNoActiveLicense returns the NoActiveLicense field if non-nil, zero value otherwise.
+
+### GetNoActiveLicenseOk
+
+`func (o *GetEnvironmentInfoResponse) GetNoActiveLicenseOk() (*bool, bool)`
+
+GetNoActiveLicenseOk returns a tuple with the NoActiveLicense field if it's non-nil, zero value otherwise
+and a boolean to check if the value has been set.
+
+### SetNoActiveLicense
+
+`func (o *GetEnvironmentInfoResponse) SetNoActiveLicense(v bool)`
+
+SetNoActiveLicense sets NoActiveLicense field to given value.
+
+### HasNoActiveLicense
+
+`func (o *GetEnvironmentInfoResponse) HasNoActiveLicense() bool`
+
+HasNoActiveLicense returns a boolean if a field has been set.
 
 ### GetLocalBucketPath
 
