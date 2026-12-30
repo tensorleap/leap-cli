@@ -32,6 +32,7 @@ func TestRefusedCallSaysWhy(t *testing.T) {
 		body, want string
 	}{
 		{http.StatusBadRequest, `{"error":"Removing samples is not supported"}`, "400 Bad Request: Removing samples is not supported"},
+		{http.StatusInternalServerError, `{"error":"Internal Server Error"}`, "500 Internal Server Error"},
 		{http.StatusBadGateway, `<html>Bad Gateway</html>`, "502 Bad Gateway"},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

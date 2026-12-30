@@ -137,7 +137,7 @@ func (c *CustomRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 		res.Body = io.NopCloser(bytes.NewReader(body))
 		if res.StatusCode == 403 {
 			res.Status = extractServerMessage(string(body))
-		} else if msg := parseServerMessage(string(body)); msg != "" {
+		} else if msg := parseServerMessage(string(body)); msg != "" && msg != http.StatusText(res.StatusCode) {
 			res.Status += ": " + msg
 		}
 	}
