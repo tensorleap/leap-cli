@@ -79,6 +79,16 @@ func (e *HTTPError) Error() string {
 }
 
 func extractServerMessage(body string) string {
+	if msg := parseServerMessage(body); msg != "" {
+		return msg
+	}
+	if body != "" {
+		return body
+	}
+	return "Forbidden"
+}
+
+func parseServerMessage(body string) string {
 	var parsed struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`
@@ -99,10 +109,7 @@ func extractServerMessage(body string) string {
 	if err := json.Unmarshal([]byte(body), &rpc); err == nil && rpc.Error.Message != "" {
 		return rpc.Error.Message
 	}
-	if body != "" {
-		return body
-	}
-	return "Forbidden"
+	return ""
 }
 
 type CustomRoundTripper struct {
@@ -123,12 +130,16 @@ func (c *CustomRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 		_ = res.Body.Close()
 		return nil, ErrAuth
 	}
-	if res.StatusCode == 403 {
+	if res.StatusCode >= 400 {
 		// The generated client reports a failed call by its Status text, so carry the server's message there.
 		body, _ := io.ReadAll(res.Body)
 		_ = res.Body.Close()
 		res.Body = io.NopCloser(bytes.NewReader(body))
-		res.Status = extractServerMessage(string(body))
+		if res.StatusCode == 403 {
+			res.Status = extractServerMessage(string(body))
+		} else if msg := parseServerMessage(string(body)); msg != "" {
+			res.Status += ": " + msg
+		}
 	}
 	return res, nil
 }
