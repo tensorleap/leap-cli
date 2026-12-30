@@ -32,7 +32,11 @@ func createOwnedFile(path string, uid int) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o664)
 	switch {
 	case err == nil:
+		err = f.Chmod(0o664)
 		_ = f.Close()
+		if err != nil {
+			return err
+		}
 		if runtime.GOOS != "windows" && os.Geteuid() != uid {
 			return os.Chown(path, uid, -1)
 		}
