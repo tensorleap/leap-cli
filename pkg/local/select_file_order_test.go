@@ -6,15 +6,15 @@ import (
 )
 
 func TestMoveToFront(t *testing.T) {
-	files := []string{"./model/resnet.h5", "./model/resnet_ls.h5", "./other.onnx"}
+	files := []string{"./model/resnet.onnx", "./model/resnet_ls.onnx", "./other.onnx"}
 	cases := []struct {
 		name, preferred string
 		want            []string
 	}{
-		{"remembered file comes first", "model/resnet_ls.h5", []string{"./model/resnet_ls.h5", "./model/resnet.h5", "./other.onnx"}},
-		{"already first", "./model/resnet.h5", files},
+		{"remembered file comes first", "model/resnet_ls.onnx", []string{"./model/resnet_ls.onnx", "./model/resnet.onnx", "./other.onnx"}},
+		{"already first", "./model/resnet.onnx", files},
 		{"nothing remembered", "", files},
-		{"remembered file not in the list", "model/gone.h5", files},
+		{"remembered file not in the list", "model/gone.onnx", files},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -37,7 +37,7 @@ func readLocalState(projectDir string) map[string]json.RawMessage {
 }
 
 // LastPushedModelPath is the model file of the last successful push from this folder, relative to it
-// (e.g. "model/resnet_ls.h5"), or "" when none is remembered or the file no longer exists.
+// (e.g. "model/resnet_ls.onnx"), or "" when none is remembered or the file no longer exists.
 func LastPushedModelPath(projectDir string) string {
 	raw, ok := readLocalState(projectDir)[lastModelKey]
 	if !ok {

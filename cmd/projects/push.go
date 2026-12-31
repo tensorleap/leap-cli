@@ -34,7 +34,7 @@ func NewPushCmd() *cobra.Command {
 
 	// Add the same flags as the new push command (matching the old projects push interface)
 	cmd.Flags().StringVarP(&modelVersionName, "model-name", "m", "", "Model version name")
-	cmd.Flags().StringVar(&modelType, "type", "", "Type is the type of the model file [JSON_TF2 / ONNX / PB_TF2 / H5_TF2]")
+	cmd.Flags().StringVar(&modelType, "type", "", "Type is the type of the model file [ONNX]")
 	cmd.Flags().StringVar(&branch, "code-branch", "", "Name of the code branch [OPTIONAL]")
 	cmd.Flags().StringVar(&secretId, "secretId", "", "Secret id")
 	cmd.Flags().BoolVar(&transformInput, "transform-input", false, "Transpose the input data to channel-last format")

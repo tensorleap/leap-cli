@@ -180,7 +180,7 @@ func (s *FileSelectSession) HandleEnterKey() {
 	s.Hint = "navigate to file"
 	expanded := expandPath(s.Filter, s.CurrentDir)
 
-	if isCursorInvalid {
+	if isCursorInvalid || s.typedUnlistedFile(expanded) {
 		s.checkTypedFile(expanded)
 		return
 	}
@@ -205,6 +205,13 @@ func (s *FileSelectSession) HandleTabKey() string {
 		return result
 	}
 	return s.Options[s.Cursor]
+}
+
+// typedUnlistedFile reports whether the typed path is an existing file that matches none of the options:
+// they are then only context, and the highlighted one is not what the user asked for.
+func (s *FileSelectSession) typedUnlistedFile(expanded string) bool {
+	info, err := os.Stat(expanded)
+	return err == nil && !info.IsDir() && len(fuzzyMatch(filepath.Base(expanded), s.Options)) == 0
 }
 
 // checkTypedFile validates a directly typed file path.

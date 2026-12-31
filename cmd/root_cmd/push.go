@@ -79,10 +79,10 @@ Examples:
   leap push -e
 
   # Push a new version non-interactively
-  leap push -n my-model -m ./model.h5
+  leap push -n my-model -m ./model.onnx
 
   # Push into a specific project by name, ignoring leap.yaml's projectId
-  leap push --project-name "My Project" -n my-model -m ./model.h5
+  leap push --project-name "My Project" -n my-model -m ./model.onnx
 
   # Overwrite an existing version by id, then prompt for what changed
   leap push -o 6a16a0cf -e
@@ -109,7 +109,7 @@ Examples:
   leap run info <jobId>            # status, and the chained evaluate's job id
 
   # The same, fully specified — required when stdin isn't a terminal (CI, agents)
-  leap push -e --no-wait -b 64 -m ./model.h5 -n my-model
+  leap push -e --no-wait -b 64 -m ./model.onnx -n my-model
 `,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runPush(cmd.Context(), in)
@@ -118,7 +118,7 @@ Examples:
 
 	cmd.Flags().StringVar(&in.projectName, "project-name", "", "Name of the project to push into, instead of the projectId in leap.yaml (leap.yaml is left unchanged; 'leap projects list' shows the names)")
 	cmd.Flags().StringVarP(&in.modelVersionName, "name", "n", "", "Model version name (targets a new version; skips the overwrite prompt)")
-	cmd.Flags().StringVar(&in.modelType, "type", "", "Type is the type of the model file [JSON_TF2 / ONNX / PB_TF2 / H5_TF2]")
+	cmd.Flags().StringVar(&in.modelType, "type", "", "Type is the type of the model file [ONNX]")
 	cmd.Flags().StringVar(&in.branch, "branch", "", "Name of the branch [OPTIONAL]")
 	cmd.Flags().StringVar(&in.secretId, "secretId", "", "Secret id")
 	cmd.Flags().BoolVar(&in.transformInput, "transform-input", false, "Transpose the input data to channel-last format")
@@ -354,6 +354,9 @@ func wantsNewVersion(in *pushInputs) bool {
 // before the push job is created — while the user is still watching, even under
 // --no-wait — so a missing value is only fatal when there is nobody to ask.
 func validatePushInputs(in *pushInputs, interactive bool) error {
+	if err := model.ValidateOnnxModel(in.modelType, in.modelPath); err != nil {
+		return err
+	}
 	// --update implies --eval; resolve it first so every check below sees the
 	// final runEval state (checking --batch earlier rejected valid `-u --batch`).
 	if len(in.updateParts) > 0 && !in.runEval {
@@ -572,9 +575,7 @@ func (s *pushState) needsNewModel() bool {
 func (s *pushState) collectModelTypeAndName() error {
 	in := s.inputs
 	if s.needsNewModel() {
-		if err := model.SelectModelType(&in.modelType, in.modelPath); err != nil {
-			return s.fail("select_model_type", err)
-		}
+		in.modelType = string(tensorleapapi.IMPORTMODELTYPE_ONNX)
 	}
 	if s.overwriteVersion == nil {
 		defaultMessage := model.GetDefaultMessageFromModelPath(in.modelPath)
